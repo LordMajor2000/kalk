@@ -1,13 +1,18 @@
 /**
- * KALK — Calculation, Live Tape & Revolut Exchange Engine
+ * KALK — számoló, szalag és árfolyam-motor
  */
 
+/**
+ * Beépített pillanatkép (HUF / 1 egység) — valódi EKB-referencia, 2026-11-20
+ * (frankfurter.dev). Csak addig él, amíg az app le nem tölti a friss árfolyamot.
+ */
+export const DEFAULT_RATES_DATE = '2026-11-20';
 export const DEFAULT_RATES = {
   HUF: 1,
-  EUR: 405.0,
-  USD: 375.0,
-  GBP: 482.0,
-  CHF: 432.0,
+  EUR: 373.55,
+  USD: 339.9,
+  GBP: 446.11,
+  CHF: 405.02,
 };
 
 export const CURRENCY_META = {
@@ -19,114 +24,12 @@ export const CURRENCY_META = {
 };
 
 /**
- * Revolut Hungary Fee Schedule (2026)
- * - Standard: 350,000 Ft/mo free weekday limit, 1% fair usage over limit, 1% weekend markup
- * - Plus: 1,050,000 Ft/mo free weekday limit, 0.5% fair usage over limit, 0.5% weekend markup
- * - Premium / Metal / Ultra: Unlimited weekday, 0% fair usage, 0% weekend markup
+ * Lebegőpontos zaj levágása (0.1 + 0.2 → 0.3): 12 értékes jegyre kerekít,
+ * ami pénzösszegeknél bőven a kijelzett pontosság felett van.
  */
-export const REVOLUT_PLANS = {
-  standard: {
-    id: 'standard',
-    name: 'Standard',
-    monthlyLimitHuf: 350_000,
-    overLimitFeePct: 1.0,
-    weekendFeePct: 1.0,
-    note: '350e Ft/hó limit · felette 1% · hétvége +1%',
-  },
-  plus: {
-    id: 'plus',
-    name: 'Plus',
-    monthlyLimitHuf: 1_050_000,
-    overLimitFeePct: 0.5,
-    weekendFeePct: 0.5,
-    note: '1,05M Ft/hó limit · felette 0,5% · hétvége +0,5%',
-  },
-  premium: {
-    id: 'premium',
-    name: 'Premium+',
-    monthlyLimitHuf: Infinity,
-    overLimitFeePct: 0,
-    weekendFeePct: 0,
-    note: 'Premium / Metal / Ultra · 0% díj, korlátlan',
-  },
-};
-
-/**
- * Calculate exact Revolut exchange output including fair-usage limit and weekend markup.
- */
-export function calculateRevolutExchange({
-  amount,
-  from,
-  to,
-  planId = 'standard',
-  isWeekend = false,
-  alreadyOverLimit = false,
-  rates = DEFAULT_RATES,
-}) {
-  const plan = REVOLUT_PLANS[planId] || REVOLUT_PLANS.standard;
-  const safeAmount = Math.max(0, Number(amount) || 0);
-
-  if (from === to || safeAmount === 0) {
-    return {
-      midRate: 1,
-      effectiveRate: 1,
-      grossTarget: safeAmount,
-      netTarget: safeAmount,
-      weekendFeeFrom: 0,
-      overLimitFeeFrom: 0,
-      totalFeeFrom: 0,
-      totalFeeHuf: 0,
-      totalFeePct: 0,
-      excessHuf: 0,
-      plan,
-    };
-  }
-
-  const fromRateHuf = rates[from] || 1;
-  const toRateHuf = rates[to] || 1;
-  const midRate = fromRateHuf / toRateHuf; // 1 FROM = midRate TO
-  const amountInHuf = safeAmount * fromRateHuf;
-
-  // Weekend markup applies to the whole amount
-  const weekendFeePct = isWeekend ? plan.weekendFeePct : 0;
-  const weekendFeeFrom = safeAmount * (weekendFeePct / 100);
-
-  // Fair usage limit fee applies to the portion exceeding the monthly limit
-  let overLimitFeeFrom = 0;
-  let excessHuf = 0;
-  if (plan.overLimitFeePct > 0 && Number.isFinite(plan.monthlyLimitHuf)) {
-    if (alreadyOverLimit) {
-      excessHuf = amountInHuf;
-      overLimitFeeFrom = safeAmount * (plan.overLimitFeePct / 100);
-    } else if (amountInHuf > plan.monthlyLimitHuf) {
-      excessHuf = amountInHuf - plan.monthlyLimitHuf;
-      const excessFrom = excessHuf / fromRateHuf;
-      overLimitFeeFrom = excessFrom * (plan.overLimitFeePct / 100);
-    }
-  }
-
-  const totalFeeFrom = weekendFeeFrom + overLimitFeeFrom;
-  const totalFeeHuf = totalFeeFrom * fromRateHuf;
-  const totalFeePct = safeAmount > 0 ? (totalFeeFrom / safeAmount) * 100 : 0;
-
-  const grossTarget = safeAmount * midRate;
-  const netFrom = Math.max(0, safeAmount - totalFeeFrom);
-  const netTarget = netFrom * midRate;
-  const effectiveRate = safeAmount > 0 ? netTarget / safeAmount : midRate;
-
-  return {
-    midRate,
-    effectiveRate,
-    grossTarget,
-    netTarget,
-    weekendFeeFrom,
-    overLimitFeeFrom,
-    totalFeeFrom,
-    totalFeeHuf,
-    totalFeePct,
-    excessHuf,
-    plan,
-  };
+export function clean(n) {
+  if (!Number.isFinite(n)) return n;
+  return Number.parseFloat(n.toPrecision(12));
 }
 
 /**
@@ -341,7 +244,7 @@ export function evaluateExpression(expr, context = {}) {
     const result = parseAddSub();
     if (peek()) return { value: null, error: 'incomplete' };
     if (!Number.isFinite(result)) return { value: null, error: 'Túlcsordulás' };
-    return { value: result, error: null };
+    return { value: clean(result), error: null };
   } catch (err) {
     return { value: null, error: err.message || 'Hiba' };
   }
@@ -352,7 +255,7 @@ export function convertCurrency(amount, from, to, rates = DEFAULT_RATES) {
   if (from === to) return amount;
   const fromRate = rates[from] || 1;
   const toRate = rates[to] || 1;
-  return (amount * fromRate) / toRate;
+  return clean((amount * fromRate) / toRate);
 }
 
 export function evaluateTape(lines, baseCurrency = 'HUF', rates = DEFAULT_RATES) {

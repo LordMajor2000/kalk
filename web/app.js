@@ -1,5 +1,6 @@
 import {
   DEFAULT_RATES,
+  DEFAULT_RATES_DATE,
   evaluateTape,
   convertCurrency,
   formatNumber,
@@ -70,8 +71,9 @@ function loadState() {
           activeSheetId: parsed.activeSheetId || parsed.sheets[0].id,
           theme: parsed.theme || 'obsidian',
           sound: parsed.sound || 'crisp',
-          rates: { ...DEFAULT_RATES, ...(parsed.rates || {}) },
+          rates: parsed.ratesUpdatedAt ? { ...DEFAULT_RATES, ...(parsed.rates || {}) } : { ...DEFAULT_RATES },
           ratesUpdatedAt: parsed.ratesUpdatedAt || null,
+          ratesFetchedAt: parsed.ratesFetchedAt || 0,
           fx: {
             amountStr: '1000',
             from: 'EUR',
@@ -95,6 +97,7 @@ function loadState() {
     sound: 'crisp',
     rates: { ...DEFAULT_RATES },
     ratesUpdatedAt: null,
+    ratesFetchedAt: 0,
     fx: {
       amountStr: '1000',
       from: 'EUR',
@@ -559,39 +562,51 @@ function formatFxInputDisplay(str) {
   return decPart !== undefined ? `${formattedInt},${decPart}` : formattedInt;
 }
 
-function buildChartPoints(from, to, timeframe) {
-  const currentRate = (state.rates[from] || 1) / (state.rates[to] || 1);
-  const countMap = { '1W': 12, '1M': 24, '3M': 36, '1Y': 48 };
-  const volMap = { '1W': 0.008, '1M': 0.018, '3M': 0.032, '1Y': 0.055 };
-  const daysMap = { '1W': 10, '1M': 30, '3M': 90, '1Y': 365 };
+// Valódi EKB-előzmény (frankfurter.dev), páronként+idősávonként gyorsítótárazva.
+// Amíg nincs adat (betöltés / offline), egyenes vonal az aktuális árfolyamon —
+// árfolyam-mozgást SOHA nem találunk ki.
+const historyCache = new Map();
+const historyPending = new Set();
+const TF_DAYS = { '1W': 7, '1M': 30, '3M': 91, '1Y': 365 };
 
-  const count = countMap[timeframe] || 24;
-  const vol = volMap[timeframe] || 0.018;
-  const totalDays = daysMap[timeframe] || 30;
-  const seed = [...`${from}${to}${timeframe}`].reduce((a, c) => a + c.charCodeAt(0), 0);
-
-  const pts = [];
-  const now = Date.now();
-  const stepMs = (totalDays * 86400000) / Math.max(1, count - 1);
-
-  for (let i = 0; i < count; i++) {
-    const p = i / Math.max(1, count - 1);
-    const d = new Date(now - (count - 1 - i) * stepMs);
-    const dateStr = d.toISOString().slice(0, 10);
-    const wave =
-      Math.sin(p * 6.2 + seed) * 0.55 +
-      Math.cos(p * 13.7 + seed * 0.3) * 0.25 +
-      Math.sin(p * 23.1 + seed * 0.7) * 0.2;
-    const drift = (p - 1.0) * 0.45;
-    const env = 1.0 - p;
-    const rate = i === count - 1 ? currentRate : Math.max(0.0001, currentRate * (1 + wave * vol * env + drift * vol));
-    pts.push({ date: dateStr, rate });
+async function loadHistory(from, to, timeframe) {
+  const key = `${from}-${to}-${timeframe}`;
+  if (from === to || historyCache.has(key) || historyPending.has(key)) return;
+  historyPending.add(key);
+  try {
+    const start = new Date(Date.now() - (TF_DAYS[timeframe] || 30) * 86400000).toISOString().slice(0, 10);
+    const res = await fetch(`https://api.frankfurter.dev/v1/${start}..?from=${from}&to=${to}`);
+    if (!res.ok) throw new Error('HTTP');
+    const data = await res.json();
+    const pts = Object.keys(data.rates || {})
+      .sort()
+      .map((d) => ({ date: d, rate: data.rates[d][to] }))
+      .filter((p) => Number.isFinite(p.rate));
+    if (pts.length >= 2) historyCache.set(key, pts);
+  } catch {
+    // offline: marad az egyenes helykitöltő
+  } finally {
+    historyPending.delete(key);
   }
-  return pts;
+  if (state.fx.from === from && state.fx.to === to && state.fx.timeframe === timeframe && historyCache.has(key)) {
+    renderFx();
+  }
+}
+
+function buildChartPoints(from, to, timeframe) {
+  const key = `${from}-${to}-${timeframe}`;
+  if (historyCache.has(key)) return { pts: historyCache.get(key), placeholder: false };
+  loadHistory(from, to, timeframe);
+  const currentRate = (state.rates[from] || 1) / (state.rates[to] || 1);
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    pts: [{ date: today, rate: currentRate }, { date: today, rate: currentRate }],
+    placeholder: true,
+  };
 }
 
 function renderFxChart(from, to, timeframe) {
-  const pts = buildChartPoints(from, to, timeframe);
+  const { pts, placeholder } = buildChartPoints(from, to, timeframe);
   currentChartPoints = pts;
 
   const first = pts[0].rate;
@@ -601,18 +616,21 @@ function renderFxChart(from, to, timeframe) {
   const avgR = pts.reduce((s, p) => s + p.rate, 0) / pts.length;
   const pct = first > 0 ? ((last - first) / first) * 100 : 0;
   const isUp = pct >= 0;
+  const offline = !navigator.onLine;
   const decimals = to === 'HUF' ? 2 : 4;
 
-  const colorVar = isUp ? 'var(--green)' : 'var(--danger)';
-  const strokeHex = isUp ? '#22C55E' : '#EF4444';
+  const colorVar = placeholder ? 'var(--text-3, #71717A)' : isUp ? 'var(--green)' : 'var(--danger)';
+  const strokeHex = placeholder ? '#71717A' : isUp ? '#22C55E' : '#EF4444';
 
   dom.fxChartPair.textContent = `${from} / ${to}`;
-  dom.fxChartDelta.textContent = `${isUp ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`;
-  dom.fxChartDelta.className = `chart-delta mono ${isUp ? 'is-up' : 'is-down'}`;
+  dom.fxChartDelta.textContent = placeholder
+    ? (offline ? 'nincs előzmény (offline)' : 'előzmény betöltése…')
+    : `${isUp ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`;
+  dom.fxChartDelta.className = `chart-delta mono ${placeholder ? '' : isUp ? 'is-up' : 'is-down'}`;
   dom.fxChartRate.textContent = formatNumber(last, { maxDecimals: decimals });
   dom.fxChartUnit.textContent = to === 'HUF' ? 'Ft' : to;
   dom.fxScrubDate.textContent = '';
-  dom.fxRateDate.textContent = state.ratesUpdatedAt ? state.ratesUpdatedAt : 'EKB · 11.20';
+  dom.fxRateDate.textContent = state.ratesUpdatedAt || `beépített · EKB ${DEFAULT_RATES_DATE}`;
 
   dom.fxStatMin.textContent = formatNumber(minR, { maxDecimals: decimals });
   dom.fxStatAvg.textContent = formatNumber(avgR, { maxDecimals: decimals });
@@ -940,34 +958,49 @@ function closeSettings() {
   dom.settingsModal.setAttribute('aria-hidden', 'true');
 }
 
-async function fetchLiveRates() {
-  audio.play('tick');
-  dom.rateStatus.textContent = 'EKB árfolyamok lekérése…';
+const RATE_MAX_AGE_MS = 6 * 3600 * 1000;
+
+async function fetchLiveRates({ silent = false } = {}) {
+  if (!silent) {
+    audio.play('tick');
+    dom.rateStatus.textContent = 'EKB árfolyamok lekérése…';
+  }
   try {
-    const res = await fetch('https://api.frankfurter.app/latest?from=EUR&to=HUF,USD,GBP,CHF');
+    const res = await fetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=HUF,USD,GBP,CHF');
     if (!res.ok) throw new Error('HTTP error');
     const data = await res.json();
     const eurHuf = data.rates.HUF;
     if (eurHuf) {
-      state.rates.EUR = Math.round(eurHuf * 100) / 100;
-      if (data.rates.USD) state.rates.USD = Math.round((eurHuf / data.rates.USD) * 100) / 100;
-      if (data.rates.GBP) state.rates.GBP = Math.round((eurHuf / data.rates.GBP) * 100) / 100;
-      if (data.rates.CHF) state.rates.CHF = Math.round((eurHuf / data.rates.CHF) * 100) / 100;
-      state.ratesUpdatedAt = `EKB (${data.date})`;
+      const r4 = (n) => Math.round(n * 10000) / 10000;
+      state.rates.EUR = r4(eurHuf);
+      if (data.rates.USD) state.rates.USD = r4(eurHuf / data.rates.USD);
+      if (data.rates.GBP) state.rates.GBP = r4(eurHuf / data.rates.GBP);
+      if (data.rates.CHF) state.rates.CHF = r4(eurHuf / data.rates.CHF);
+      state.ratesUpdatedAt = `EKB · ${data.date}`;
+      state.ratesFetchedAt = Date.now();
       dom.rateEur.value = state.rates.EUR;
       dom.rateUsd.value = state.rates.USD;
       dom.rateGbp.value = state.rates.GBP;
       dom.rateChf.value = state.rates.CHF;
       dom.rateStatus.textContent = `Élő EKB középárfolyam (${data.date})`;
       saveState();
-      renderCalc({ flashChanged: true });
+      renderCalc({ flashChanged: !silent });
       renderFx();
-      showToast(`EKB árfolyamok frissítve (${data.date})`);
+      if (!silent) showToast(`EKB árfolyamok frissítve (${data.date})`);
     }
   } catch {
-    dom.rateStatus.textContent = 'Offline — mentett árfolyamok aktívak';
-    showToast('Offline — manuális árfolyam aktív');
+    if (!silent) {
+      dom.rateStatus.textContent = 'Offline — mentett árfolyamok aktívak';
+      showToast('Offline — mentett árfolyam aktív');
+    }
   }
+}
+
+/** Induláskor: ha nincs kézi árfolyam és a mentett 6 óránál régebbi, csendben frissít. */
+function autoRefreshRates() {
+  if (state.ratesUpdatedAt === 'Manuális') return;
+  if (Date.now() - (state.ratesFetchedAt || 0) < RATE_MAX_AGE_MS) return;
+  fetchLiveRates({ silent: true });
 }
 
 /* ==========================================================================
@@ -1154,7 +1187,7 @@ function bindEvents() {
     renderFx();
   });
 
-  dom.fxBtnRefresh.addEventListener('click', fetchLiveRates);
+  dom.fxBtnRefresh.addEventListener('click', () => fetchLiveRates());
   dom.fxBtnSendCalc.addEventListener('click', sendFxToCalculator);
 
   dom.fxKeypad.addEventListener('click', (e) => {
@@ -1261,7 +1294,7 @@ function bindEvents() {
     renderFx();
   };
   [dom.rateEur, dom.rateUsd, dom.rateGbp, dom.rateChf].forEach((inp) => inp.addEventListener('change', onRateChange));
-  dom.btnFetchRates.addEventListener('click', fetchLiveRates);
+  dom.btnFetchRates.addEventListener('click', () => fetchLiveRates());
 
   // Desktop keyboard support (mode-aware!)
   window.addEventListener('keydown', (e) => {
@@ -1330,3 +1363,4 @@ updateClock();
 setInterval(updateClock, 30000);
 bindEvents();
 setMode(state.mode);
+autoRefreshRates();

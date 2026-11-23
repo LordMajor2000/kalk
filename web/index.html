@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>KALK — Modern iOS Számológép & Revolut Árfolyam</title>
+  <title>KALK — számológép és árfolyam</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -147,15 +147,15 @@
               <div class="chart-header">
                 <div class="chart-pair-row">
                   <span class="chart-pair mono" id="fx-chart-pair">EUR / HUF</span>
-                  <span class="chart-delta mono is-up" id="fx-chart-delta">+1,25%</span>
+                  <span class="chart-delta mono is-up" id="fx-chart-delta"></span>
                 </div>
                 <button class="chart-ecb-btn mono" id="fx-btn-refresh" title="EKB frissítés">
-                  <span id="fx-rate-date">EKB · 11.20</span>
+                  <span id="fx-rate-date">EKB</span>
                 </button>
               </div>
 
               <div class="chart-hero-row">
-                <span class="chart-hero-rate mono" id="fx-chart-rate">405,00</span>
+                <span class="chart-hero-rate mono" id="fx-chart-rate">—</span>
                 <span class="chart-hero-unit mono" id="fx-chart-unit">Ft</span>
                 <span class="chart-scrub-date mono" id="fx-scrub-date"></span>
               </div>
@@ -182,9 +182,9 @@
                   <div class="range-thumb" id="fx-range-thumb"></div>
                 </div>
                 <div class="range-labels mono">
-                  <span>MIN <strong id="fx-stat-min">398,20</strong></span>
-                  <span>ÁTL <strong id="fx-stat-avg">402,40</strong></span>
-                  <span>MAX <strong id="fx-stat-max">407,10</strong></span>
+                  <span>MIN <strong id="fx-stat-min">—</strong></span>
+                  <span>ÁTL <strong id="fx-stat-avg">—</strong></span>
+                  <span>MAX <strong id="fx-stat-max">—</strong></span>
                 </div>
               </div>
             </div>
@@ -222,7 +222,7 @@
                     <path d="m4 6 4 4 4-4"/>
                   </svg>
                 </button>
-                <span class="fx-amount-result mono" id="fx-to-amount">405 000 Ft</span>
+                <span class="fx-amount-result mono" id="fx-to-amount">—</span>
               </div>
             </div>
 

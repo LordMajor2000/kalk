@@ -157,7 +157,7 @@ struct FXView: View {
         let p = vm.palette
         let summary = vm.fxChartSummary
         let sep = vm.language == .hu ? "," : "."
-        let lineColor = summary.isPositive ? p.positive : p.danger
+        let lineColor = summary.isPlaceholder ? p.inkMuted : (summary.isPositive ? p.positive : p.danger)
         let displayRate = scrubbedPoint?.rate ?? summary.latestRate
         let displayDate = scrubbedPoint?.dateString ?? vm.rateTable.publicationDate
         let rateScale = vm.fxTo == .HUF ? 2 : 4
@@ -175,7 +175,9 @@ struct FXView: View {
                         .foregroundStyle(p.ink)
 
                     let sign = summary.isPositive ? "+" : ""
-                    let pctText = "\(sign)\(Formatting.formatDecimal(summary.changePercent, scale: 2, decimalSeparator: sep))%"
+                    let pctText = summary.isPlaceholder
+                        ? vm.l10n.noHistory
+                        : "\(sign)\(Formatting.formatDecimal(summary.changePercent, scale: 2, decimalSeparator: sep))%"
                     Text(pctText)
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
                         .foregroundStyle(lineColor)

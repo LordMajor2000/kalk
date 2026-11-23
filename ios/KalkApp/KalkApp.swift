@@ -8,6 +8,7 @@ struct KalkApp: App {
         WindowGroup {
             ContentView(vm: vm)
                 .preferredColorScheme(vm.theme.colorScheme)
+                .task { await vm.refreshECBRates(silent: true) }
         }
     }
 }

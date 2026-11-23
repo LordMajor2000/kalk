@@ -8,6 +8,8 @@ struct L10n {
     var tabFX: String { lang == .hu ? "Árfolyam" : "FX Rates" }
     var tabSheets: String { lang == .hu ? "Lapok" : "Sheets" }
 
+    var noHistory: String { lang == .hu ? "Nincs előzmény (offline)" : "No history (offline)" }
+
     var vatLabel: String { lang == .hu ? "ÁFA" : "VAT" }
     var vatAdd: String { lang == .hu ? "+ÁFA" : "+VAT" }
     var vatNet: String { lang == .hu ? "Nettósítás" : "Net" }

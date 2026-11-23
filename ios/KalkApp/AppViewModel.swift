@@ -66,7 +66,15 @@ final class AppViewModel {
         let loaded = repository.loadSheets(defaultLanguage: .hu)
         self.sheets = loaded
         self.activeSheetID = loaded.first!.id
+        if let data = UserDefaults.standard.data(forKey: Self.ratesCacheKey),
+           let cached = try? JSONDecoder().decode(ExchangeRateTable.self, from: data),
+           cached.publicationDate >= ExchangeRateTable.defaultFallback.publicationDate {
+            self.rateTable = cached
+            self.fxChartSummary = FXChartSummary.fallback(from: fxFrom, to: fxTo, rateTable: cached, timeframe: fxTimeframe)
+        }
     }
+
+    private static let ratesCacheKey = "kalk.ecbRates.v1"
 
     // MARK: - Active Sheet Accessors
 
@@ -427,17 +435,26 @@ final class AppViewModel {
         }
     }
 
-    func refreshECBRates() async {
+    /// silent: induláskori háttérfrissítés — nincs haptika/toast, offline esetén csendben marad a gyorsítótár.
+    func refreshECBRates(silent: Bool = false) async {
         isRefreshingRates = true
         defer { isRefreshingRates = false }
         do {
             let fresh = try await ECBReferenceClient.fetchLatest()
             rateTable = fresh
-            Haptics.success()
-            showToast("EKB \(fresh.publicationDate)")
+            if let data = try? JSONEncoder().encode(fresh) {
+                UserDefaults.standard.set(data, forKey: Self.ratesCacheKey)
+            }
+            if !silent {
+                Haptics.success()
+                showToast("EKB \(fresh.publicationDate)")
+            }
+            if fxChartSummary.isPlaceholder {
+                fxChartSummary = FXChartSummary.fallback(from: fxFrom, to: fxTo, rateTable: fresh, timeframe: fxTimeframe)
+            }
             await fetchLiveFXChart()
         } catch {
-            showToast("Offline · \(rateTable.publicationDate)")
+            if !silent { showToast("Offline · EKB \(rateTable.publicationDate)") }
         }
     }
 

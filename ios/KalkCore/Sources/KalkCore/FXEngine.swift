@@ -150,6 +150,8 @@ public struct FXChartSummary: Hashable, Sendable {
     public let changeAbsolute: Decimal
     public let changePercent: Decimal
     public let isPositive: Bool
+    /// true = no real ECB history loaded; UI must not show it as market data.
+    public var isPlaceholder: Bool = false
 
     /// Normalized position (0.0 ... 1.0) of latestRate between minRate and maxRate.
     public var rangePosition: Double {
@@ -186,8 +188,8 @@ public struct FXChartSummary: Hashable, Sendable {
         )
     }
 
-    /// Deterministic realistic fallback series anchored to the current reference rate
-    /// so the chart renders instantaneously even offline.
+    /// Placeholder when no real history is available (offline / same currency):
+    /// a flat line at the current reference rate. Never invent price movement.
     public static func fallback(
         from: CurrencyCode,
         to: CurrencyCode,
@@ -195,53 +197,13 @@ public struct FXChartSummary: Hashable, Sendable {
         timeframe: FXTimeframe
     ) -> FXChartSummary {
         let current = rateTable.rate(from: from, to: to)
-        let currentDouble = NSDecimalNumber(decimal: current).doubleValue
-        let count: Int = {
-            switch timeframe {
-            case .week: return 10
-            case .month: return 24
-            case .quarter: return 40
-            case .year: return 52
-            }
-        }()
-
-        let volatility: Double = {
-            switch timeframe {
-            case .week: return 0.008
-            case .month: return 0.018
-            case .quarter: return 0.032
-            case .year: return 0.055
-            }
-        }()
-
-        let seed = Double((from.rawValue + to.rawValue + timeframe.rawValue).unicodeScalars.reduce(0) { $0 + Int($1.value) })
-        let calendar = Calendar(identifier: .gregorian)
-        let today = Date()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-
-        var pts: [FXHistoryPoint] = []
-        let stepDays = max(1, timeframe.daysBack / max(1, count - 1))
-
-        for i in 0..<count {
-            let progress = Double(i) / Double(max(1, count - 1))
-            let daysAgo = (count - 1 - i) * stepDays
-            let date = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
-            let dateStr = i == count - 1 ? rateTable.publicationDate : formatter.string(from: date)
-
-            // Smooth multi-harmonic wave tapering to exact current rate at the last point
-            let wave = sin(progress * 6.2 + seed) * 0.55
-                + cos(progress * 13.7 + seed * 0.3) * 0.25
-                + sin(progress * 23.1 + seed * 0.7) * 0.20
-            let drift = (progress - 1.0) * 0.45
-            let envelope = 1.0 - progress // ensures last point == exact reference rate
-            let factor = 1.0 + (wave * volatility * envelope) + (drift * volatility)
-            let val = i == count - 1 ? current : Decimal(string: String(format: "%.6f", max(0.0001, currentDouble * factor))) ?? current
-            pts.append(FXHistoryPoint(dateString: dateStr, rate: val))
-        }
-
-        return FXChartSummary.build(from: pts)!
+        let pts = [
+            FXHistoryPoint(dateString: rateTable.publicationDate, rate: current),
+            FXHistoryPoint(dateString: rateTable.publicationDate, rate: current),
+        ]
+        var summary = FXChartSummary.build(from: pts)!
+        summary.isPlaceholder = true
+        return summary
     }
 }
 
@@ -261,7 +223,7 @@ public enum ECBReferenceClient {
             .filter { $0 != .EUR }
             .map(\.rawValue)
             .joined(separator: ",")
-        let url = URL(string: "https://api.frankfurter.app/latest?from=EUR&to=\(targets)")!
+        let url = URL(string: "https://api.frankfurter.dev/v1/latest?from=EUR&to=\(targets)")!
         let (data, response) = try await URLSession.shared.data(from: url)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
@@ -293,7 +255,7 @@ public enum ECBReferenceClient {
         let startStr = fmt.string(from: startDate)
         let endStr = fmt.string(from: endDate)
 
-        let url = URL(string: "https://api.frankfurter.app/\(startStr)..\(endStr)?from=\(from.rawValue)&to=\(to.rawValue)")!
+        let url = URL(string: "https://api.frankfurter.dev/v1/\(startStr)..\(endStr)?from=\(from.rawValue)&to=\(to.rawValue)")!
         let (data, response) = try await URLSession.shared.data(from: url)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw URLError(.badServerResponse)

@@ -209,18 +209,20 @@ public struct ExchangeRateTable: Codable, Hashable, Sendable {
         self.publicationDate = publicationDate
     }
 
+    /// Beépített pillanatkép: valódi EKB-referencia (frankfurter.dev, 2026-11-20).
+    /// Csak addig használjuk, amíg nincs friss vagy gyorsítótárazott letöltés.
     public static let defaultFallback = ExchangeRateTable(
         perEUR: [
             .EUR: Decimal(1),
-            .HUF: Decimal(string: "405.00")!,
-            .USD: Decimal(string: "1.08")!,
-            .GBP: Decimal(string: "0.84")!,
-            .CHF: Decimal(string: "0.94")!,
-            .PLN: Decimal(string: "4.30")!,
-            .CZK: Decimal(string: "25.20")!,
-            .RON: Decimal(string: "4.97")!,
-            .SEK: Decimal(string: "11.40")!,
-            .DKK: Decimal(string: "7.46")!,
+            .HUF: Decimal(string: "373.55")!,
+            .USD: Decimal(string: "1.099")!,
+            .GBP: Decimal(string: "0.83735")!,
+            .CHF: Decimal(string: "0.9223")!,
+            .PLN: Decimal(string: "4.4583")!,
+            .CZK: Decimal(string: "24.469")!,
+            .RON: Decimal(string: "5.3493")!,
+            .SEK: Decimal(string: "11.2125")!,
+            .DKK: Decimal(string: "7.4746")!,
         ],
         publicationDate: "2026-11-20"
     )
