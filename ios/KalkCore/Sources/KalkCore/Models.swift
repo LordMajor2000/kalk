@@ -169,6 +169,7 @@ public struct CalcSheet: Identifiable, Codable, Hashable, Sendable {
     public var baseCurrency: CurrencyCode
     public var vatRate: Decimal
     public var lines: [TapeLine]
+    public var isPinned: Bool
     public var createdAt: Date
     public var updatedAt: Date
 
@@ -178,6 +179,7 @@ public struct CalcSheet: Identifiable, Codable, Hashable, Sendable {
         baseCurrency: CurrencyCode = .HUF,
         vatRate: Decimal = 27,
         lines: [TapeLine] = [],
+        isPinned: Bool = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -186,8 +188,25 @@ public struct CalcSheet: Identifiable, Codable, Hashable, Sendable {
         self.baseCurrency = baseCurrency
         self.vatRate = vatRate
         self.lines = lines
+        self.isPinned = isPinned
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, baseCurrency, vatRate, lines, isPinned, createdAt, updatedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(UUID.self, forKey: .id)
+        self.title = try c.decode(String.self, forKey: .title)
+        self.baseCurrency = try c.decode(CurrencyCode.self, forKey: .baseCurrency)
+        self.vatRate = try c.decode(Decimal.self, forKey: .vatRate)
+        self.lines = try c.decode([TapeLine].self, forKey: .lines)
+        self.isPinned = try c.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
+        self.createdAt = try c.decode(Date.self, forKey: .createdAt)
+        self.updatedAt = try c.decode(Date.self, forKey: .updatedAt)
     }
 }
 

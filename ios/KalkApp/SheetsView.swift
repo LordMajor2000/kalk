@@ -26,17 +26,19 @@ struct SheetsView: View {
         }
     }
 
-    /// Időrendi csoportok: Ma · Ezen a héten · Korábban
+    /// Csoportok: Kitűzve · Ma · Ezen a héten · Korábban
     private var groups: [(String, [CalcSheet])] {
         let cal = Calendar.current
         let now = Date()
-        var today: [CalcSheet] = [], week: [CalcSheet] = [], older: [CalcSheet] = []
+        var pinned: [CalcSheet] = [], today: [CalcSheet] = [], week: [CalcSheet] = [], older: [CalcSheet] = []
         for s in filteredSheets {
-            if cal.isDateInToday(s.updatedAt) { today.append(s) }
+            if s.isPinned { pinned.append(s) }
+            else if cal.isDateInToday(s.updatedAt) { today.append(s) }
             else if let d = cal.dateComponents([.day], from: s.updatedAt, to: now).day, d < 7 { week.append(s) }
             else { older.append(s) }
         }
         return [
+            (hu ? "Kitűzve" : "Pinned", pinned),
             (hu ? "Ma" : "Today", today),
             (hu ? "Ezen a héten" : "This week", week),
             (hu ? "Korábban" : "Earlier", older),
@@ -272,11 +274,18 @@ struct SheetsView: View {
                 .background(isActive ? p.accent : p.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(sheet.title.isEmpty ? (hu ? "Névtelen lap" : "Untitled") : sheet.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(p.ink)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 5) {
+                    if sheet.isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(p.accent)
+                    }
+                    Text(sheet.title.isEmpty ? (hu ? "Névtelen lap" : "Untitled") : sheet.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(p.ink)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text("\(sheet.lines.count) \(vm.l10n.rowsUnit) · \(relative(sheet.updatedAt))")
                     .font(.system(size: 11.5))
                     .foregroundStyle(p.inkMuted)
@@ -333,6 +342,16 @@ struct SheetsView: View {
         Button {
             vm.openSheet(sheet.id)
         } label: { Label(hu ? "Megnyitás" : "Open", systemImage: "arrow.up.right.square") }
+        Button {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                vm.togglePin(sheet.id)
+            }
+        } label: {
+            Label(
+                sheet.isPinned ? (hu ? "Kitűzés levétele" : "Unpin") : (hu ? "Kitűzés" : "Pin"),
+                systemImage: sheet.isPinned ? "pin.slash" : "pin"
+            )
+        }
         Button {
             duplicateName = "\(sheet.title) — \(vm.l10n.duplicateDefaultSuffix)"
             sheetToDuplicate = sheet

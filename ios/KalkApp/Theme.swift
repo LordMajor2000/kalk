@@ -3,7 +3,7 @@ import KalkCore
 
 /// KALK témák — mindegyiknek saját karaktere van, nem csak sötét/világos.
 enum AppTheme: String, CaseIterable, Identifiable {
-    case graphite, paper, midnight, moss, ceramic, ink
+    case graphite, paper, obsidian, gold, titanium, ink
 
     var id: String { rawValue }
 
@@ -13,12 +13,12 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case (.graphite, _): return "Graphite"
         case (.paper, .hu): return "Papír"
         case (.paper, _): return "Paper"
-        case (.midnight, .hu): return "Éjfél"
-        case (.midnight, _): return "Midnight"
-        case (.moss, .hu): return "Moha"
-        case (.moss, _): return "Moss"
-        case (.ceramic, .hu): return "Kerámia"
-        case (.ceramic, _): return "Ceramic"
+        case (.obsidian, .hu): return "Obszidián"
+        case (.obsidian, _): return "Obsidian"
+        case (.gold, .hu): return "Arany"
+        case (.gold, _): return "Gold"
+        case (.titanium, .hu): return "Titán"
+        case (.titanium, _): return "Titanium"
         case (.ink, .hu): return "Tus"
         case (.ink, _): return "Ink"
         }
@@ -29,16 +29,16 @@ enum AppTheme: String, CaseIterable, Identifiable {
         switch self {
         case .graphite: return hu ? "Meleg grafit, jelzőnarancs" : "Warm graphite, signal orange"
         case .paper: return hu ? "Számolószalag-papír" : "Adding-machine paper"
-        case .midnight: return hu ? "Mélykék, jégfény" : "Deep blue, ice glow"
-        case .moss: return hu ? "Erdőzöld, savas lime" : "Forest green, acid lime"
-        case .ceramic: return hu ? "Matt kerámia, kobalt" : "Matte ceramic, cobalt"
+        case .obsidian: return hu ? "Mély karbon, elektromos indigó" : "Deep carbon, electric indigo"
+        case .gold: return hu ? "Matt fekete, szálcsiszolt arany" : "Matte black, brushed gold"
+        case .titanium: return hu ? "Hófehér üveg, hiperkék" : "Crisp white, hyper blue"
         case .ink: return hu ? "Tiszta fekete, OLED" : "Pure black, OLED"
         }
     }
 
     var colorScheme: ColorScheme {
         switch self {
-        case .paper, .ceramic: return .light
+        case .paper, .titanium: return .light
         default: return .dark
         }
     }
@@ -53,18 +53,18 @@ enum AppTheme: String, CaseIterable, Identifiable {
             return .light(bg: 0xF3EFE6, surface: 0xFBF8F2, elevated: 0xE9E3D7, key: 0xFFFDF8, keyFn: 0xE6DFD1,
                           ink: 0x1A1815, ink2: 0x5E574C, ink3: 0x948B7C, accent: 0xE8470F, accentInk: 0xFFFFFF,
                           positive: 0x2F7D32, danger: 0xC62828)
-        case .midnight:
-            return .dark(bg: 0x060912, surface: 0x0D1220, elevated: 0x161D30, key: 0x0F1526, keyFn: 0x18203A,
-                         ink: 0xEAF2FF, ink2: 0x93A1BD, ink3: 0x5A6784, accent: 0x7FE7FF, accentInk: 0x04121A,
-                         positive: 0x6EF0B0, danger: 0xFF7A90)
-        case .moss:
-            return .dark(bg: 0x0A100C, surface: 0x111A14, elevated: 0x1A261E, key: 0x131E17, keyFn: 0x1D2B21,
-                         ink: 0xEEF5EC, ink2: 0x9DAE9F, ink3: 0x63746A, accent: 0xC6F432, accentInk: 0x0D1404,
-                         positive: 0xC6F432, danger: 0xFF8A65)
-        case .ceramic:
-            return .light(bg: 0xECE8E1, surface: 0xF6F3EE, elevated: 0xDFDAD1, key: 0xFAF8F4, keyFn: 0xDDD7CC,
-                          ink: 0x14161C, ink2: 0x535866, ink3: 0x8A8E99, accent: 0x2B4BFF, accentInk: 0xFFFFFF,
-                          positive: 0x1E7A4C, danger: 0xD03A2B)
+        case .obsidian:
+            return .dark(bg: 0x09090B, surface: 0x131317, elevated: 0x1C1C22, key: 0x16161B, keyFn: 0x1F1F27,
+                         ink: 0xFAFAFA, ink2: 0xA1A1AA, ink3: 0x71717A, accent: 0x6366F1, accentInk: 0xFFFFFF,
+                         positive: 0x22C55E, danger: 0xEF4444)
+        case .gold:
+            return .dark(bg: 0x090807, surface: 0x141210, elevated: 0x1E1B17, key: 0x161411, keyFn: 0x211D18,
+                         ink: 0xF5F0E6, ink2: 0xA89F91, ink3: 0x6E665B, accent: 0xD4AF63, accentInk: 0x120E06,
+                         positive: 0x8CD17D, danger: 0xE8635A)
+        case .titanium:
+            return .light(bg: 0xF7F8FA, surface: 0xFFFFFF, elevated: 0xEDF0F5, key: 0xFFFFFF, keyFn: 0xE9EDF4,
+                          ink: 0x0C0E14, ink2: 0x525866, ink3: 0x868C98, accent: 0x2563EB, accentInk: 0xFFFFFF,
+                          positive: 0x16A34A, danger: 0xDC2626)
         case .ink:
             return .dark(bg: 0x000000, surface: 0x0A0A0A, elevated: 0x161616, key: 0x0E0E0E, keyFn: 0x1A1A1A,
                          ink: 0xFFFFFF, ink2: 0x9A9A9A, ink3: 0x5C5C5C, accent: 0xFFFFFF, accentInk: 0x000000,

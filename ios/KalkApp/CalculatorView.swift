@@ -46,6 +46,16 @@ struct CalculatorView: View {
                     } label: {
                         Label(vm.language == .hu ? "Átnevezés…" : "Rename…", systemImage: "pencil")
                     }
+                    Button {
+                        vm.togglePin(vm.activeSheet.id)
+                    } label: {
+                        Label(
+                            vm.activeSheet.isPinned
+                                ? (vm.language == .hu ? "Kitűzés levétele" : "Unpin sheet")
+                                : (vm.language == .hu ? "Lap kitűzése" : "Pin sheet"),
+                            systemImage: vm.activeSheet.isPinned ? "pin.slash" : "pin"
+                        )
+                    }
                     Button { vm.mode = .sheets } label: {
                         Label(vm.language == .hu ? "Összes lap" : "All sheets", systemImage: "square.stack")
                     }
@@ -446,6 +456,8 @@ struct CalculatorView: View {
         .padding(.trailing, 12)
         .padding(.vertical, isHighlight ? 10 : 8)
         .background(isEditing ? p.surface : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .opacity((vm.editingLineID != nil && !isEditing && !isHighlight) ? 0.42 : 1.0)
+        .animation(.easeOut(duration: 0.2), value: vm.editingLineID)
         .overlay(alignment: .top) {
             // az összesítő sor fölött vékony elválasztó, mint egy blokkon
             if isHighlight && index > 0 && !(vm.activeSheet.lines[safe: index - 1]?.isHighlightedResult ?? false) {

@@ -758,6 +758,14 @@ final class AppViewModel {
         showToast(copy.title)
     }
 
+    func togglePin(_ id: UUID) {
+        guard let idx = sheets.firstIndex(where: { $0.id == id }) else { return }
+        Haptics.light()
+        sheets[idx].isPinned.toggle()
+        sheets[idx].updatedAt = Date()
+        persistAndSync()
+    }
+
     func deleteSheet(_ id: UUID) {
         guard sheets.count > 1 else { return }
         Haptics.medium()
