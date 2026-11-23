@@ -132,7 +132,7 @@ struct SettingsSheetView: View {
         .background(p.background.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.35), value: vm.theme)
         #if os(macOS)
-        .frame(minWidth: 420, minHeight: 640)
+        .frame(minWidth: 320, idealWidth: 360, maxWidth: 380, minHeight: 600)
         #endif
     }
 
