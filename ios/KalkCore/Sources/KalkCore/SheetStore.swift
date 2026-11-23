@@ -4,14 +4,24 @@ import Foundation
 /// Updates existing sheets in-place instead of spawning history duplicates on every edit.
 public final class SheetRepository {
     private let fileURL: URL
+    private let tombstonesURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
     public init(directoryURL: URL? = nil) {
-        let base = directoryURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = base.appendingPathComponent("KALK", isDirectory: true)
+        let dir = KalkSharedContainer.resolvedDirectoryURL(override: directoryURL)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.fileURL = dir.appendingPathComponent("sheets.json")
+        self.tombstonesURL = dir.appendingPathComponent("deleted-sheets.json")
+
+        // One-time migration from legacy Application Support path if App Group container is new
+        if directoryURL == nil, !FileManager.default.fileExists(atPath: self.fileURL.path) {
+            let legacy = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+                .appendingPathComponent("KALK/sheets.json")
+            if legacy != self.fileURL, FileManager.default.fileExists(atPath: legacy.path) {
+                try? FileManager.default.copyItem(at: legacy, to: self.fileURL)
+            }
+        }
 
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
@@ -21,6 +31,19 @@ public final class SheetRepository {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
         self.decoder = dec
+    }
+
+    public func loadDeletedIDs() -> [UUID: Date] {
+        guard let data = try? Data(contentsOf: tombstonesURL),
+              let decoded = try? decoder.decode([UUID: Date].self, from: data) else {
+            return [:]
+        }
+        return decoded
+    }
+
+    public func saveDeletedIDs(_ ids: [UUID: Date]) {
+        guard let data = try? encoder.encode(ids) else { return }
+        try? data.write(to: tombstonesURL, options: .atomic)
     }
 
     public func loadSheets(defaultLanguage: AppLanguage = .hu) -> [CalcSheet] {

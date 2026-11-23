@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import Observation
+import WidgetKit
 import KalkCore
 
 enum AppMode: String, CaseIterable, Identifiable {
@@ -242,6 +243,7 @@ final class AppViewModel {
             activeSheetID = sheet.id
             undoStack.reset()
             repository.saveSheets(sheets)
+            persistAndSync()
         } else {
             undoStack.recordSnapshot(activeSheet.lines)
             var sheet = activeSheet
@@ -270,6 +272,17 @@ final class AppViewModel {
     )
     var isLoadingChart = false
 
+    private let cloudSync = CloudSyncCoordinator()
+    private var deletedSheetIDs: [UUID: Date] = [:]
+    private var cloudObserver: NSObjectProtocol?
+    var iCloudEnabled: Bool = true {
+        didSet {
+            UserDefaults.standard.set(iCloudEnabled, forKey: "kalk.iCloudEnabled")
+            if iCloudEnabled { syncWithICloud(manual: false) }
+        }
+    }
+    var lastSyncedAt: Date?
+
     var l10n: L10n { L10n(lang: language) }
     var palette: ThemePalette { theme.palette }
 
@@ -277,7 +290,11 @@ final class AppViewModel {
         self.repository = repository
         let loaded = repository.loadSheets(defaultLanguage: .hu)
         self.sheets = loaded
+        self.deletedSheetIDs = repository.loadDeletedIDs()
         self.activeSheetID = loaded.first!.id
+        if UserDefaults.standard.object(forKey: "kalk.iCloudEnabled") != nil {
+            self.iCloudEnabled = UserDefaults.standard.bool(forKey: "kalk.iCloudEnabled")
+        }
         if let data = UserDefaults.standard.data(forKey: "kalk.simpleLog"),
            let log = try? JSONDecoder().decode([SimpleLogItem].self, from: data) { self.simpleLog = log }
         if let raw = UserDefaults.standard.string(forKey: "kalk.defaultVAT"), let v = Decimal(string: raw) { self.defaultVAT = v }
@@ -291,6 +308,100 @@ final class AppViewModel {
            cached.publicationDate >= ExchangeRateTable.defaultFallback.publicationDate {
             self.rateTable = cached
             self.fxChartSummary = FXChartSummary.fallback(from: fxFrom, to: fxTo, rateTable: cached, timeframe: fxTimeframe)
+        }
+
+        // Observe iCloud KVS external changes (iPhone <-> Mac live sync)
+        self.cloudObserver = NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+            object: NSUbiquitousKeyValueStore.default,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.syncWithICloud(manual: false)
+            }
+        }
+
+        if iCloudEnabled {
+            syncWithICloud(manual: false)
+        }
+        updateWidgetSnapshot()
+    }
+
+    func persistAndSync() {
+        repository.saveSheets(sheets)
+        repository.saveDeletedIDs(deletedSheetIDs)
+        updateWidgetSnapshot()
+        if iCloudEnabled {
+            if cloudSync.push(sheets: sheets, deletedIDs: deletedSheetIDs) {
+                lastSyncedAt = Date()
+            }
+        }
+    }
+
+    func updateWidgetSnapshot() {
+        guard !sheets.isEmpty else { return }
+        let snap = WidgetSnapshotStore.build(sheet: activeSheet, rates: rateTable, language: language)
+        WidgetSnapshotStore.save(snap)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func syncWithICloud(manual: Bool = false) {
+        guard iCloudEnabled else { return }
+        if let remote = cloudSync.pull() {
+            let merged = SheetSyncMerger.merge(
+                localSheets: sheets,
+                localDeleted: deletedSheetIDs,
+                remoteSheets: remote.sheets,
+                remoteDeleted: remote.deletedIDs
+            )
+            if !merged.sheets.isEmpty {
+                sheets = merged.sheets
+                if !sheets.contains(where: { $0.id == activeSheetID }) {
+                    activeSheetID = sheets.first!.id
+                    editingLineID = nil
+                }
+            }
+            deletedSheetIDs = merged.deletedIDs
+            repository.saveSheets(sheets)
+            repository.saveDeletedIDs(deletedSheetIDs)
+            updateWidgetSnapshot()
+        }
+        if cloudSync.push(sheets: sheets, deletedIDs: deletedSheetIDs) {
+            lastSyncedAt = Date()
+            if manual {
+                Haptics.success()
+                showToast(language == .hu ? "iCloud szinkronizálva" : "iCloud synced")
+            }
+        } else if manual {
+            showToast(language == .hu ? "iCloud nem elérhető" : "iCloud unavailable")
+        }
+    }
+
+    /// Deep-link kezelő a Widgetből és Siri Parancsokból (`kalk://simple`, `kalk://tape`, `kalk://fx`, `kalk://ai`, `kalk://sheet/<UUID>`).
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "kalk" else { return }
+        let host = url.host?.lowercased() ?? ""
+        switch host {
+        case "simple":
+            mode = .simple
+        case "tape", "calculator":
+            mode = .calculator
+        case "fx":
+            mode = .fx
+        case "sheets":
+            mode = .sheets
+        case "ai":
+            mode = .calculator
+            showAIImport = true
+        case "sheet":
+            let rawID = url.pathComponents.dropFirst().first ?? ""
+            if let uuid = UUID(uuidString: rawID), sheets.contains(where: { $0.id == uuid }) {
+                openSheet(uuid)
+            } else {
+                mode = .calculator
+            }
+        default:
+            break
         }
     }
 
@@ -309,6 +420,7 @@ final class AppViewModel {
             updated.updatedAt = Date()
             sheets[activeSheetIndex] = updated
             repository.saveSheets(sheets)
+            persistAndSync()
         }
     }
 
@@ -620,7 +732,7 @@ final class AppViewModel {
         draftLabel = ""
         draftFormula = ""
         undoStack.reset()
-        repository.saveSheets(sheets)
+        persistAndSync()
         mode = .calculator
     }
 
@@ -641,7 +753,7 @@ final class AppViewModel {
         activeSheetID = copy.id
         editingLineID = nil
         undoStack.reset()
-        repository.saveSheets(sheets)
+        persistAndSync()
         mode = .calculator
         showToast(copy.title)
     }
@@ -649,13 +761,14 @@ final class AppViewModel {
     func deleteSheet(_ id: UUID) {
         guard sheets.count > 1 else { return }
         Haptics.medium()
+        deletedSheetIDs[id] = Date()
         sheets.removeAll(where: { $0.id == id })
         if activeSheetID == id {
             activeSheetID = sheets.first!.id
             editingLineID = nil
             undoStack.reset()
         }
-        repository.saveSheets(sheets)
+        persistAndSync()
     }
 
     // MARK: - FX Operations (ECB Reference + Manual Rate & Fee)

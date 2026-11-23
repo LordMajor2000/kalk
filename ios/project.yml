@@ -29,16 +29,56 @@ targets:
       - path: KalkApp
     dependencies:
       - package: KalkCore
+      - target: KALKWidget
+    entitlements:
+      path: KalkApp/KALK.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.eu.kalkapp.kalk
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)eu.kalkapp.kalk
+    info:
+      path: KalkApp/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: KALK
+        NSCameraUsageDescription: "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra."
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: eu.kalkapp.kalk
+            CFBundleURLSchemes:
+              - kalk
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.kalkapp.kalk
         PRODUCT_NAME: KALK
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_NSCameraUsageDescription: "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra."
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         SUPPORTS_MACCATALYST: NO
         TARGETED_DEVICE_FAMILY: "1"
+
+  KALKWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KalkWidget
+    dependencies:
+      - package: KalkCore
+    entitlements:
+      path: KalkWidget/KALKWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.eu.kalkapp.kalk
+    info:
+      path: KalkWidget/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: KALK Widget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: eu.kalkapp.kalk.widget
+        PRODUCT_NAME: KALKWidget
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 
   KALK-macOS:
     type: application
@@ -47,12 +87,53 @@ targets:
       - path: KalkApp
     dependencies:
       - package: KalkCore
+      - target: KALKWidget-macOS
+    entitlements:
+      path: KalkApp/KALK-macOS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - group.eu.kalkapp.kalk
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)eu.kalkapp.kalk
+    info:
+      path: KalkApp/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: KALK
+        LSApplicationCategoryType: public.app-category.finance
+        NSHumanReadableCopyright: "© 2026 Three Guys s.r.o."
+        CFBundleURLTypes:
+          - CFBundleURLName: eu.kalkapp.kalk.mac
+            CFBundleURLSchemes:
+              - kalk
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.kalkapp.kalk.mac
         PRODUCT_NAME: KALK
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
-        INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026 Three Guys s.r.o."
-        ENABLE_APP_SANDBOX: YES
-        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ENABLE_HARDENED_RUNTIME: YES
+
+  KALKWidget-macOS:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: KalkWidget
+    dependencies:
+      - package: KalkCore
+    entitlements:
+      path: KalkWidget/KALKWidget-macOS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - group.eu.kalkapp.kalk
+    info:
+      path: KalkWidget/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: KALK Widget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: eu.kalkapp.kalk.mac.widget
+        PRODUCT_NAME: KALKWidget
+        SKIP_INSTALL: YES
         ENABLE_HARDENED_RUNTIME: YES

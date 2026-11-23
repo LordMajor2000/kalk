@@ -12,18 +12,26 @@
 		136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */; };
 		1ED5FFAD56710DE19EE49E73 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD468D68E4DBB2F1C2F8E25D /* Strings.swift */; };
 		1FB270301B2832B2EA0A413F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
+		2015416E80753B2F06CCADBD /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4F57300DC6A639ECA0DCC39B /* KalkCore */; };
 		234FCA0D2711CDBD1CC77EB2 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */; };
+		270B871FDDB755D5353BE085 /* KALKWidget-macOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9AA5E0C3E3F7647449A6FE3B /* KALKWidget-macOS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		27C55B571C418345C17B622D /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
 		2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		2F043D62734B0E4695C9635E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
+		3A370257C54F7D6B93ACFE34 /* Info-macOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = 139517392F6524A31EE89302 /* Info-macOS.plist */; };
 		3F899E122A54B20AE5AFD952 /* VATMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65099E2269C7963131BCA7E2 /* VATMenu.swift */; };
 		4077230BD2F5F9E467400323 /* AISupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F5946196DA496FEFB790AA /* AISupport.swift */; };
+		422339262393903A2649F846 /* Info-macOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = 9B98A3775CAB85A6BA71DF15 /* Info-macOS.plist */; };
 		447F93CB877674D30006875F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E397440DF4EAA992E22C1C /* Theme.swift */; };
 		452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
+		4D70B25D655FC76817BEC1B3 /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 982EB93840503DFC8472A4E9 /* KalkCore */; };
 		5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
+		632E480FD4B47714D2D185E7 /* KALKWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F55848F05A45A2084AAA749B /* KALKWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
 		6C5966C8DED7946384B8AB3D /* AISupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F5946196DA496FEFB790AA /* AISupport.swift */; };
 		70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
+		756BEDDB7DD2E3E5336D7CA7 /* KalkShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A0DC7D3243DB1E209D75D9 /* KalkShortcuts.swift */; };
+		77E57E9D5E19075FAB14DED0 /* Info-iOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = 5844ACC9E20EEA95E26AFA2B /* Info-iOS.plist */; };
 		784DDB0FDA10D7A4169FB2D9 /* AIImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */; };
 		7B010C019FE93451A785F338 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
 		83F504FD9B64D817B7050F43 /* FXView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC4857D32E2E146652CEEF7 /* FXView.swift */; };
@@ -32,7 +40,10 @@
 		8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */; };
 		8E41227A5FA9BDEAA8A45EDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
 		AF1B86E5ECB4E68ADAE4C31B /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 32A51C630B112CC05628CE1B /* KalkCore */; };
+		AFCE9EC8AC26207ABC0F9FAF /* Info-iOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = B1994BBF020EB95C9AA7B35F /* Info-iOS.plist */; };
+		B3AFC584E3B264AA6B19D1AE /* KalkShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A0DC7D3243DB1E209D75D9 /* KalkShortcuts.swift */; };
 		B4D22F34449C1FB1940B7828 /* AIImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */; };
+		B8C062334AE89FCB6ADBF1A6 /* KalkWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AAE31A730735BCB1DB8F7C /* KalkWidget.swift */; };
 		CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E439E6EA3A028F0EE415E /* Platform.swift */; };
 		D950B91354DBE2D1673829DF /* VATMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65099E2269C7963131BCA7E2 /* VATMenu.swift */; };
 		EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51897B17118CCA6A2995A038 /* Export.swift */; };
@@ -40,22 +51,76 @@
 		EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */; };
 		F5EEC11C010349C637AABA67 /* KalkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */; };
 		FA54BB9FB2D9F396062A66FF /* FXView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC4857D32E2E146652CEEF7 /* FXView.swift */; };
+		FB4C271110C334F8D1CF6E60 /* KalkWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AAE31A730735BCB1DB8F7C /* KalkWidget.swift */; };
 		FFEA793F1C7995DB8C7440EC /* CalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		3BDE4B8EAC73038A00E511B2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5121DE0B48F62C880C22F0E4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 74CC49F0B1247BFCC7044161;
+			remoteInfo = "KALKWidget-macOS";
+		};
+		3D0CD1573D69A4F37F7C92BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5121DE0B48F62C880C22F0E4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 491A4E5024FFCC1FE675DB80;
+			remoteInfo = KALKWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A83EEED3C925447054F305B0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				270B871FDDB755D5353BE085 /* KALKWidget-macOS.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B504AB1CDE1F4A6DA5B545C2 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				632E480FD4B47714D2D185E7 /* KALKWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		12AAE31A730735BCB1DB8F7C /* KalkWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalkWidget.swift; sourceTree = "<group>"; };
+		139517392F6524A31EE89302 /* Info-macOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-macOS.plist"; sourceTree = "<group>"; };
+		194F3A7D89F58789974C3CEB /* KALK.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KALK.entitlements; sourceTree = "<group>"; };
+		195B16014A21A7C2286B6539 /* KALK-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "KALK-macOS.entitlements"; sourceTree = "<group>"; };
 		1BC4857D32E2E146652CEEF7 /* FXView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXView.swift; sourceTree = "<group>"; };
 		202E439E6EA3A028F0EE415E /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIImportView.swift; sourceTree = "<group>"; };
+		42F417FD973F0711567CFC23 /* KALKWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KALKWidget.entitlements; sourceTree = "<group>"; };
 		43425E4DCCAC48C700797D7F /* KALK-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KALK-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4FBA8E8AA0DFBC6F163017A1 /* KALK.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KALK.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		51897B17118CCA6A2995A038 /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
+		5844ACC9E20EEA95E26AFA2B /* Info-iOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-iOS.plist"; sourceTree = "<group>"; };
 		5E1C6C7BA05A331ECFE6EE2A /* KalkCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KalkCore; path = KalkCore; sourceTree = SOURCE_ROOT; };
 		65099E2269C7963131BCA7E2 /* VATMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VATMenu.swift; sourceTree = "<group>"; };
+		6D3C35EBC1293265CBE8BC4A /* KALKWidget-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "KALKWidget-macOS.entitlements"; sourceTree = "<group>"; };
 		7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
 		80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpleCalculatorView.swift; sourceTree = "<group>"; };
 		95E397440DF4EAA992E22C1C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		9AA5E0C3E3F7647449A6FE3B /* KALKWidget-macOS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KALKWidget-macOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B98A3775CAB85A6BA71DF15 /* Info-macOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-macOS.plist"; sourceTree = "<group>"; };
 		A5199E04B1112CDF70B2A943 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B1994BBF020EB95C9AA7B35F /* Info-iOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-iOS.plist"; sourceTree = "<group>"; };
+		B2A0DC7D3243DB1E209D75D9 /* KalkShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalkShortcuts.swift; sourceTree = "<group>"; };
 		BD468D68E4DBB2F1C2F8E25D /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		C2F5946196DA496FEFB790AA /* AISupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISupport.swift; sourceTree = "<group>"; };
 		C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetsView.swift; sourceTree = "<group>"; };
@@ -63,9 +128,26 @@
 		E12FF935C5CE3E484AB86F73 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheetView.swift; sourceTree = "<group>"; };
 		F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorView.swift; sourceTree = "<group>"; };
+		F55848F05A45A2084AAA749B /* KALKWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KALKWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		9302F65586C1F15474402CB4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2015416E80753B2F06CCADBD /* KalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9F1943DCBC1E96973B4C0C5F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D70B25D655FC76817BEC1B3 /* KalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CC906FA5D2BB55C71EB248C3 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -98,14 +180,29 @@
 			children = (
 				43425E4DCCAC48C700797D7F /* KALK-macOS.app */,
 				4FBA8E8AA0DFBC6F163017A1 /* KALK.app */,
+				9AA5E0C3E3F7647449A6FE3B /* KALKWidget-macOS.appex */,
+				F55848F05A45A2084AAA749B /* KALKWidget.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		710FC4DC22250B2361767E35 /* KalkWidget */ = {
+			isa = PBXGroup;
+			children = (
+				5844ACC9E20EEA95E26AFA2B /* Info-iOS.plist */,
+				139517392F6524A31EE89302 /* Info-macOS.plist */,
+				6D3C35EBC1293265CBE8BC4A /* KALKWidget-macOS.entitlements */,
+				42F417FD973F0711567CFC23 /* KALKWidget.entitlements */,
+				12AAE31A730735BCB1DB8F7C /* KalkWidget.swift */,
+			);
+			path = KalkWidget;
 			sourceTree = "<group>";
 		};
 		BF0692C24D0991914D72C300 = {
 			isa = PBXGroup;
 			children = (
 				D98A4814E3703B73EF0F8BF0 /* KalkApp */,
+				710FC4DC22250B2361767E35 /* KalkWidget */,
 				19F0CE3DEF79D39A7C12398D /* Packages */,
 				5D132B8500FE1D2F2294325C /* Products */,
 			);
@@ -122,7 +219,12 @@
 				A5199E04B1112CDF70B2A943 /* ContentView.swift */,
 				51897B17118CCA6A2995A038 /* Export.swift */,
 				1BC4857D32E2E146652CEEF7 /* FXView.swift */,
+				B1994BBF020EB95C9AA7B35F /* Info-iOS.plist */,
+				9B98A3775CAB85A6BA71DF15 /* Info-macOS.plist */,
+				195B16014A21A7C2286B6539 /* KALK-macOS.entitlements */,
+				194F3A7D89F58789974C3CEB /* KALK.entitlements */,
 				C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */,
+				B2A0DC7D3243DB1E209D75D9 /* KalkShortcuts.swift */,
 				202E439E6EA3A028F0EE415E /* Platform.swift */,
 				E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */,
 				C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */,
@@ -144,10 +246,12 @@
 				9CF084C4B5CD81C75CE8F105 /* Sources */,
 				D9FD241B16CDF7BD1B7AF954 /* Resources */,
 				D7736F32BFCEE2B0735F34D6 /* Frameworks */,
+				A83EEED3C925447054F305B0 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				6119E4795026F24F9622A80A /* PBXTargetDependency */,
 			);
 			name = "KALK-macOS";
 			packageProductDependencies = (
@@ -157,6 +261,46 @@
 			productReference = 43425E4DCCAC48C700797D7F /* KALK-macOS.app */;
 			productType = "com.apple.product-type.application";
 		};
+		491A4E5024FFCC1FE675DB80 /* KALKWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 94C38C26613E123630A755CE /* Build configuration list for PBXNativeTarget "KALKWidget" */;
+			buildPhases = (
+				B7754C8706F07ED6422032A3 /* Sources */,
+				AFDBF3C465EE6C49CB6C9A94 /* Resources */,
+				9F1943DCBC1E96973B4C0C5F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KALKWidget;
+			packageProductDependencies = (
+				982EB93840503DFC8472A4E9 /* KalkCore */,
+			);
+			productName = KALKWidget;
+			productReference = F55848F05A45A2084AAA749B /* KALKWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		74CC49F0B1247BFCC7044161 /* KALKWidget-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E07C269EF3006420C0CA82A /* Build configuration list for PBXNativeTarget "KALKWidget-macOS" */;
+			buildPhases = (
+				BFAE9D31B0AD2DF0C1AB19F1 /* Sources */,
+				3A5F863427DA732B2494BFBC /* Resources */,
+				9302F65586C1F15474402CB4 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "KALKWidget-macOS";
+			packageProductDependencies = (
+				4F57300DC6A639ECA0DCC39B /* KalkCore */,
+			);
+			productName = "KALKWidget-macOS";
+			productReference = 9AA5E0C3E3F7647449A6FE3B /* KALKWidget-macOS.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		FCDA0423853899E838AC6534 /* KALK */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 560BECD292DF9FCAB0AE6DDA /* Build configuration list for PBXNativeTarget "KALK" */;
@@ -164,10 +308,12 @@
 				FDB51F3DC1F33E1A598C85D3 /* Sources */,
 				83662ABE020F086736D9BB4C /* Resources */,
 				CC906FA5D2BB55C71EB248C3 /* Frameworks */,
+				B504AB1CDE1F4A6DA5B545C2 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				63271B5B113D4E14DEDE67DF /* PBXTargetDependency */,
 			);
 			name = KALK;
 			packageProductDependencies = (
@@ -187,6 +333,14 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					31669FA0EE417E7F952AEA6E = {
+						DevelopmentTeam = NY46WB6ANH;
+						ProvisioningStyle = Automatic;
+					};
+					491A4E5024FFCC1FE675DB80 = {
+						DevelopmentTeam = NY46WB6ANH;
+						ProvisioningStyle = Automatic;
+					};
+					74CC49F0B1247BFCC7044161 = {
 						DevelopmentTeam = NY46WB6ANH;
 						ProvisioningStyle = Automatic;
 					};
@@ -214,17 +368,36 @@
 			projectRoot = "";
 			targets = (
 				FCDA0423853899E838AC6534 /* KALK */,
+				491A4E5024FFCC1FE675DB80 /* KALKWidget */,
 				31669FA0EE417E7F952AEA6E /* KALK-macOS */,
+				74CC49F0B1247BFCC7044161 /* KALKWidget-macOS */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		3A5F863427DA732B2494BFBC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				77E57E9D5E19075FAB14DED0 /* Info-iOS.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		83662ABE020F086736D9BB4C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				1FB270301B2832B2EA0A413F /* Assets.xcassets in Resources */,
+				422339262393903A2649F846 /* Info-macOS.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFDBF3C465EE6C49CB6C9A94 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A370257C54F7D6B93ACFE34 /* Info-macOS.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -233,6 +406,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8E41227A5FA9BDEAA8A45EDC /* Assets.xcassets in Resources */,
+				AFCE9EC8AC26207ABC0F9FAF /* Info-iOS.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +425,7 @@
 				EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */,
 				FA54BB9FB2D9F396062A66FF /* FXView.swift in Sources */,
 				F5EEC11C010349C637AABA67 /* KalkApp.swift in Sources */,
+				B3AFC584E3B264AA6B19D1AE /* KalkShortcuts.swift in Sources */,
 				ECEE34CD4CC272B677AEF16A /* Platform.swift in Sources */,
 				234FCA0D2711CDBD1CC77EB2 /* SettingsSheetView.swift in Sources */,
 				7B010C019FE93451A785F338 /* SheetsView.swift in Sources */,
@@ -258,6 +433,22 @@
 				1ED5FFAD56710DE19EE49E73 /* Strings.swift in Sources */,
 				8ACC89E7E1AA4665D7F63FA6 /* Theme.swift in Sources */,
 				3F899E122A54B20AE5AFD952 /* VATMenu.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7754C8706F07ED6422032A3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B8C062334AE89FCB6ADBF1A6 /* KalkWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BFAE9D31B0AD2DF0C1AB19F1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB4C271110C334F8D1CF6E60 /* KalkWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -273,6 +464,7 @@
 				01E88E5E12531B5386A44474 /* Export.swift in Sources */,
 				83F504FD9B64D817B7050F43 /* FXView.swift in Sources */,
 				8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */,
+				756BEDDB7DD2E3E5336D7CA7 /* KalkShortcuts.swift in Sources */,
 				CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */,
 				136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */,
 				70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */,
@@ -285,17 +477,28 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		6119E4795026F24F9622A80A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 74CC49F0B1247BFCC7044161 /* KALKWidget-macOS */;
+			targetProxy = 3BDE4B8EAC73038A00E511B2 /* PBXContainerItemProxy */;
+		};
+		63271B5B113D4E14DEDE67DF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 491A4E5024FFCC1FE675DB80 /* KALKWidget */;
+			targetProxy = 3D0CD1573D69A4F37F7C92BC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
 		0A148FB13B57CFC397FCC7A2 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "KalkApp/KALK-macOS.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
-				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Three Guys s.r.o.";
+				INFOPLIST_FILE = "KalkApp/Info-macOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -306,15 +509,32 @@
 			};
 			name = Release;
 		};
+		4098B4902D2E8C8B0F3D3995 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "KalkWidget/KALKWidget-macOS.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "KalkWidget/Info-macOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.kalkapp.kalk.mac.widget;
+				PRODUCT_NAME = KALKWidget;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		53A41A7262B75F2D1507ED3F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = KalkApp/KALK.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				INFOPLIST_KEY_NSCameraUsageDescription = "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_FILE = "KalkApp/Info-iOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -331,11 +551,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = KalkApp/KALK.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				INFOPLIST_KEY_NSCameraUsageDescription = "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_FILE = "KalkApp/Info-iOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -347,6 +565,43 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		906A06EF695100880164C310 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KalkWidget/KALKWidget.entitlements;
+				INFOPLIST_FILE = "KalkWidget/Info-iOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.kalkapp.kalk.widget;
+				PRODUCT_NAME = KALKWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A00A427C8FA554474D2ECD92 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "KalkWidget/KALKWidget-macOS.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "KalkWidget/Info-macOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.kalkapp.kalk.mac.widget;
+				PRODUCT_NAME = KALKWidget;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
 		};
 		A556CCD7F6BDA61A98CC8AEF /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -422,12 +677,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "KalkApp/KALK-macOS.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
-				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Three Guys s.r.o.";
+				INFOPLIST_FILE = "KalkApp/Info-macOS.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -501,6 +754,24 @@
 			};
 			name = Release;
 		};
+		C3D46C51200250267D806D09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KalkWidget/KALKWidget.entitlements;
+				INFOPLIST_FILE = "KalkWidget/Info-iOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.kalkapp.kalk.widget;
+				PRODUCT_NAME = KALKWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -531,6 +802,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		7E07C269EF3006420C0CA82A /* Build configuration list for PBXNativeTarget "KALKWidget-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4098B4902D2E8C8B0F3D3995 /* Debug */,
+				A00A427C8FA554474D2ECD92 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		94C38C26613E123630A755CE /* Build configuration list for PBXNativeTarget "KALKWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C3D46C51200250267D806D09 /* Debug */,
+				906A06EF695100880164C310 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -542,6 +831,14 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		32A51C630B112CC05628CE1B /* KalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KalkCore;
+		};
+		4F57300DC6A639ECA0DCC39B /* KalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KalkCore;
+		};
+		982EB93840503DFC8472A4E9 /* KalkCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KalkCore;
 		};

@@ -116,6 +116,39 @@ struct SettingsSheetView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
                 }
 
+                section(vm.language == .hu ? "iCloud-szinkron" : "iCloud Sync") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle(isOn: $vm.iCloudEnabled) {
+                            Text(vm.language == .hu ? "Lapok szinkronizálása (iPhone ↔ Mac)" : "Sync sheets (iPhone ↔ Mac)")
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(p.ink)
+                        }
+                        .tint(p.accent)
+
+                        HStack {
+                            if let synced = vm.lastSyncedAt {
+                                Text((vm.language == .hu ? "Utolsó szinkron: " : "Last sync: ") + synced.formatted(date: .omitted, time: .shortened))
+                                    .font(.system(size: 11.5, design: .monospaced))
+                                    .foregroundStyle(p.inkMuted)
+                            } else {
+                                Text(vm.language == .hu ? "Automatikus mentés iCloudba (API-kulcs nélkül)" : "Automatic iCloud sync (API key stays local)")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(p.inkMuted)
+                            }
+                            Spacer()
+                            Button(vm.language == .hu ? "Szinkron" : "Sync now") {
+                                vm.syncWithICloud(manual: true)
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(p.accent)
+                            .disabled(!vm.iCloudEnabled)
+                        }
+                    }
+                    .padding(12)
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+                }
+
                 #if os(macOS)
                 section(vm.language == .hu ? "Billentyűparancsok" : "Keyboard shortcuts") {
                     VStack(spacing: 0) {

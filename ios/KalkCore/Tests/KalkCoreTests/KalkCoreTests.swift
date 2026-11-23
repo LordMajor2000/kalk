@@ -245,4 +245,50 @@ final class ClaudeAITests: XCTestCase {
         XCTAssertThrowsError(try ClaudeAI.parse(response("{}", stop: "refusal")))
         XCTAssertThrowsError(try ClaudeAI.parse(response("{\"title\":", stop: "max_tokens")))
     }
+
+    func testCloudSyncMergeNewerWinsAndTombstonesDelete() {
+        let now = Date()
+        let older = now.addingTimeInterval(-300)
+        let newer = now.addingTimeInterval(-60)
+
+        let sharedID = UUID()
+        let deletedID = UUID()
+        let remoteOnlyID = UUID()
+
+        let localOld = CalcSheet(id: sharedID, title: "Régi cím", updatedAt: older)
+        let localToBeDeleted = CalcSheet(id: deletedID, title: "Törlendő", updatedAt: older)
+
+        let remoteNew = CalcSheet(id: sharedID, title: "Frissített Mac-en", updatedAt: newer)
+        let remoteOnly = CalcSheet(id: remoteOnlyID, title: "iPhone-on készült", updatedAt: newer)
+
+        let merged = SheetSyncMerger.merge(
+            localSheets: [localOld, localToBeDeleted],
+            localDeleted: [:],
+            remoteSheets: [remoteNew, remoteOnly],
+            remoteDeleted: [deletedID: newer],
+            now: now
+        )
+
+        XCTAssertEqual(merged.sheets.count, 2)
+        XCTAssertEqual(merged.sheets.first(where: { $0.id == sharedID })?.title, "Frissített Mac-en")
+        XCTAssertNotNil(merged.sheets.first(where: { $0.id == remoteOnlyID }))
+        XCTAssertNil(merged.sheets.first(where: { $0.id == deletedID }))
+        XCTAssertEqual(merged.deletedIDs[deletedID], newer)
+    }
+
+    func testWidgetSnapshotBuildAndRoundTrip() throws {
+        let sheet = SheetTemplate.webshopPricing.makeSheet(currency: .HUF, vatRate: 27, language: .hu)
+        let snap = WidgetSnapshotStore.build(sheet: sheet, rates: .defaultFallback, language: .hu)
+        XCTAssertEqual(snap.title, "Webshop árazás")
+        XCTAssertFalse(snap.mainValue.isEmpty)
+        XCTAssertEqual(snap.rowCount, sheet.lines.count)
+        XCTAssertEqual(snap.topRows.count, 3)
+
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("kalk-widget-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+        WidgetSnapshotStore.save(snap, directoryURL: tmpDir)
+        let loaded = WidgetSnapshotStore.load(directoryURL: tmpDir)
+        XCTAssertEqual(loaded?.sheetID, snap.sheetID)
+        XCTAssertEqual(loaded?.mainValue, snap.mainValue)
+    }
 }

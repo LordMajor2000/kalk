@@ -9,6 +9,9 @@ struct KalkApp: App {
             ContentView(vm: vm)
                 .preferredColorScheme(vm.theme.colorScheme)
                 .task { await vm.refreshECBRates(silent: true) }
+                .onOpenURL { url in
+                    vm.handleDeepLink(url)
+                }
                 #if os(macOS)
                 .frame(minWidth: 380, idealWidth: 440, minHeight: 700, idealHeight: 820)
                 #endif
