@@ -8,6 +8,8 @@ struct CalculatorView: View {
     @State private var commitTick = 0
     @State private var quickText = ""
     @State private var flashKey: String?
+    @State private var showRename = false
+    @State private var renameText = ""
     @State private var quickShake = 0
     @FocusState private var quickFocused: Bool
 
@@ -18,16 +20,50 @@ struct CalculatorView: View {
         VStack(spacing: 0) {
             // Sheet Title + Undo/Redo + Always-Visible Active VAT Pill
             HStack(spacing: 8) {
-                TextField(
-                    vm.l10n.tplBlank,
-                    text: Binding(
-                        get: { vm.activeSheet.title },
-                        set: { vm.updateSheetTitle($0) }
-                    )
-                )
-                .font(.system(size: 19, weight: .bold))
-                .foregroundStyle(p.ink)
-                .textFieldStyle(.plain)
+                // Lapváltó: a lap neve egy menü — legutóbbi lapok, új lap, átnevezés
+                Menu {
+                    let recent = vm.sheets.sorted { $0.updatedAt > $1.updatedAt }.prefix(8)
+                    Section(vm.language == .hu ? "Lapok" : "Sheets") {
+                        ForEach(Array(recent)) { sh in
+                            Button {
+                                vm.openSheet(sh.id)
+                            } label: {
+                                if sh.id == vm.activeSheetID {
+                                    Label(sh.title.isEmpty ? "—" : sh.title, systemImage: "checkmark")
+                                } else {
+                                    Text(sh.title.isEmpty ? "—" : sh.title)
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Button { vm.createSheet(from: .blank) } label: {
+                        Label(vm.language == .hu ? "Új üres lap" : "New blank sheet", systemImage: "plus")
+                    }
+                    Button {
+                        renameText = vm.activeSheet.title
+                        showRename = true
+                    } label: {
+                        Label(vm.language == .hu ? "Átnevezés…" : "Rename…", systemImage: "pencil")
+                    }
+                    Button { vm.mode = .sheets } label: {
+                        Label(vm.language == .hu ? "Összes lap" : "All sheets", systemImage: "square.stack")
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(vm.activeSheet.title.isEmpty ? (vm.language == .hu ? "Névtelen lap" : "Untitled") : vm.activeSheet.title)
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(p.ink)
+                            .lineLimit(1)
+                            .contentTransition(.opacity)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(p.inkMuted)
+                    }
+                    .animation(.snappy, value: vm.activeSheetID)
+                }
+                .menuIndicator(.hidden)
+                .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 4)
 
@@ -136,6 +172,11 @@ struct CalculatorView: View {
         .kalkKeyboard(enabled: !vm.quickListMode) { handleHardwareKey($0) }
         .onChange(of: vm.quickListMode) { _, on in
             if on { quickFocused = true }
+        }
+        .alert(vm.language == .hu ? "Lap átnevezése" : "Rename sheet", isPresented: $showRename) {
+            TextField(vm.language == .hu ? "Lap neve" : "Sheet name", text: $renameText)
+            Button(vm.l10n.cancel, role: .cancel) {}
+            Button(vm.language == .hu ? "Mentés" : "Save") { vm.updateSheetTitle(renameText) }
         }
         .sheet(isPresented: $showVATPicker) {
             VATPickerSheet(vm: vm)

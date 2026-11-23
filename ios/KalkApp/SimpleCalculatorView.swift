@@ -40,15 +40,12 @@ struct SimpleCalculatorView: View {
             let keyH = min(keyW * 0.86, (geo.size.height * 0.62 - spacing * 4) / 5)
 
             VStack(spacing: 0) {
-                Spacer(minLength: 8)
+                // Előzmény: az eddigi számítások, koppintásra újra a kijelzőn
+                historyList(p)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 // Kijelző
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text(vm.simpleHistory.isEmpty ? " " : vm.simpleHistory.replacingOccurrences(of: ".", with: decimalSymbol))
-                        .font(.system(size: 17, weight: .medium, design: .monospaced))
-                        .foregroundStyle(p.inkMuted)
-                        .lineLimit(1)
-                        .contentTransition(.opacity)
                     Text(exprText.isEmpty ? " " : exprText)
                         .font(.system(size: 24, weight: .medium, design: .monospaced))
                         .foregroundStyle(p.inkSecondary)
@@ -135,6 +132,76 @@ struct SimpleCalculatorView: View {
             }
         }
         .kalkKeyboard { handleKey($0) }
+    }
+
+    @ViewBuilder
+    private func historyList(_ p: ThemePalette) -> some View {
+        let items = Array(vm.simpleLog.suffix(60))
+        if items.isEmpty {
+            Spacer(minLength: 8)
+        } else {
+            VStack(spacing: 0) {
+                HStack {
+                    Text(vm.language == .hu ? "ELŐZMÉNY" : "HISTORY")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .tracking(1)
+                        .foregroundStyle(p.inkMuted)
+                    Spacer()
+                    Menu {
+                        Button(role: .destructive) { withAnimation { vm.clearSimpleLog() } } label: {
+                            Label(vm.language == .hu ? "Előzmény törlése" : "Clear history", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(p.inkMuted)
+                            .frame(width: 26, height: 20)
+                    }
+                    .menuIndicator(.hidden)
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 6)
+
+                ScrollView {
+                    LazyVStack(alignment: .trailing, spacing: 2) {
+                        ForEach(items) { item in
+                            Button { vm.reuseSimple(item) } label: {
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    Spacer(minLength: 0)
+                                    Text(item.expression.replacingOccurrences(of: ".", with: decimalSymbol) + " =")
+                                        .font(.system(size: 14, design: .monospaced))
+                                        .foregroundStyle(p.inkMuted)
+                                        .lineLimit(1)
+                                        .truncationMode(.head)
+                                    Text(pretty(Decimal(string: item.result) ?? 0))
+                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                        .monospacedDigit()
+                                        .foregroundStyle(p.inkSecondary)
+                                        .lineLimit(1)
+                                }
+                                .padding(.vertical, 5)
+                                .padding(.horizontal, 22)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle(scale: 0.98))
+                            .contextMenu {
+                                Button { vm.copyToClipboard(pretty(Decimal(string: item.result) ?? 0)) } label: {
+                                    Label(vm.l10n.copy, systemImage: "doc.on.doc")
+                                }
+                            }
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                    }
+                    .animation(.spring(response: 0.4, dampingFraction: 0.85), value: items.map(\.id))
+                }
+                .defaultScrollAnchor(.bottom)
+                .scrollIndicators(.hidden)
+                .mask(
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25), .init(color: .black, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+            }
+        }
     }
 
     private func smallAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {

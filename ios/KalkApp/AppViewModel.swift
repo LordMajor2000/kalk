@@ -44,6 +44,35 @@ final class AppViewModel {
     // MARK: Egyszerű számológép (nagy számok, semmi extra)
     var simpleExpr: String = ""
     var simpleHistory: String = ""
+    /// Az egyszerű számológép eddigi számításai (újraindítás után is megmaradnak, max. 100).
+    var simpleLog: [SimpleLogItem] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(simpleLog) {
+                UserDefaults.standard.set(data, forKey: "kalk.simpleLog")
+            }
+        }
+    }
+
+    private func logSimple(_ expression: String, _ result: Decimal) {
+        let item = SimpleLogItem(expression: expression,
+                                 result: NSDecimalNumber(decimal: DecimalEngine.round(result, scale: 10)).stringValue)
+        if simpleLog.last?.expression == item.expression && simpleLog.last?.result == item.result { return }
+        simpleLog.append(item)
+        if simpleLog.count > 100 { simpleLog.removeFirst(simpleLog.count - 100) }
+    }
+
+    /// Előzmény-tétel eredményének visszatöltése a kijelzőre.
+    func reuseSimple(_ item: SimpleLogItem) {
+        Haptics.light()
+        simpleExpr = item.result
+        simpleHistory = ""
+        simpleJustEvaluated = true
+    }
+
+    func clearSimpleLog() {
+        Haptics.medium()
+        simpleLog.removeAll()
+    }
     private(set) var simpleJustEvaluated = false
 
     var simpleResult: Decimal? {
@@ -65,6 +94,7 @@ final class AppViewModel {
             guard let r = simpleResult else { return }
             Haptics.medium()
             simpleHistory = DecimalEngine.prettifyOperators(e) + " ="
+            logSimple(DecimalEngine.prettifyOperators(e), r)
             e = NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 10)).stringValue
             simpleExpr = e
             simpleJustEvaluated = true
@@ -105,6 +135,7 @@ final class AppViewModel {
         let rate = Formatting.formatDecimal(defaultVAT, scale: defaultVAT == defaultVAT.rounded0 ? 0 : 1, decimalSeparator: language == .hu ? "," : ".")
         let base = NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 2)).stringValue
         simpleHistory = add ? "\(base) + \(rate)% ÁFA =" : "\(base) − \(rate)% ÁFA ="
+        logSimple(add ? "\(base) + \(rate)% ÁFA" : "\(base) − \(rate)% ÁFA", out)
         simpleExpr = NSDecimalNumber(decimal: DecimalEngine.round(out, scale: 10)).stringValue
         simpleJustEvaluated = true
     }
@@ -182,6 +213,8 @@ final class AppViewModel {
         let loaded = repository.loadSheets(defaultLanguage: .hu)
         self.sheets = loaded
         self.activeSheetID = loaded.first!.id
+        if let data = UserDefaults.standard.data(forKey: "kalk.simpleLog"),
+           let log = try? JSONDecoder().decode([SimpleLogItem].self, from: data) { self.simpleLog = log }
         if let raw = UserDefaults.standard.string(forKey: "kalk.defaultVAT"), let v = Decimal(string: raw) { self.defaultVAT = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.fxProvider"), let v = FXProvider(rawValue: raw) { self.fxProvider = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.revolutPlan"), let v = RevolutPlan(rawValue: raw) { self.revolutPlan = v }
@@ -731,4 +764,11 @@ extension Decimal {
 
 extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
+
+struct SimpleLogItem: Codable, Identifiable, Hashable {
+    var id = UUID()
+    let expression: String
+    let result: String
+    var date = Date()
 }
