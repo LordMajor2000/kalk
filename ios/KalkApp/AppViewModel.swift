@@ -728,3 +728,7 @@ final class AppViewModel {
 extension Decimal {
     var rounded0: Decimal { DecimalEngine.round(self, scale: 0) }
 }
+
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
