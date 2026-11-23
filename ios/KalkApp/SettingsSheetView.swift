@@ -153,7 +153,7 @@ struct SettingsSheetView: View {
                         SlidingSegment(items: AIModel.allCases.map { ($0, $0 == .opus ? "Opus 5.5" : "Haiku 5.5") },
                                        selection: $vm.aiModel, palette: p)
                         Toggle(isOn: $vm.showFloatingAI) {
-                            Text(vm.language == .hu ? "Lebegő AI gomb megjelenítése" : "Show floating AI orb")
+                            Text(vm.language == .hu ? "AI gomb a felső sorban" : "AI button in the top bar")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(p.ink)
                         }

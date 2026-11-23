@@ -43,6 +43,26 @@ struct ContentView: View {
                     .background(p.surface, in: Capsule())
                     .overlay(Capsule().stroke(p.border, lineWidth: 1))
 
+                    // AI asszisztens a fejlécben (nem lebeg, így semmit nem takar)
+                    if vm.showFloatingAI {
+                        Button {
+                            Haptics.medium()
+                            vm.showAIAssistant = true
+                        } label: {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(p.accent)
+                                .symbolEffect(.bounce, value: vm.showAIAssistant)
+                                .frame(width: 30, height: 30)
+                                .background(p.accentSoft, in: Circle())
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(PressStyle(scale: 0.88))
+                        .accessibilityLabel(vm.language == .hu ? "KALK AI asszisztens" : "KALK AI assistant")
+                        .help(vm.language == .hu ? "AI asszisztens" : "AI assistant")
+                        .transition(.scale.combined(with: .opacity))
+                    }
+
                     Button {
                         Haptics.light()
                         withAnimation(.spring(response: 0.55, dampingFraction: 0.6)) { gearTurn += 120 }
@@ -78,12 +98,6 @@ struct ContentView: View {
                 .id(vm.mode)
                 .transition(.kalkTab(direction: vm.modeDirection))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            // Lebegő, elrejthető AI asszisztens minden nézet felett
-            if vm.showFloatingAI {
-                FloatingAIOrb(vm: vm)
-                    .zIndex(5)
             }
 
             // Toast Notification
