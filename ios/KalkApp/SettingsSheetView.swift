@@ -35,6 +35,14 @@ struct SettingsSheetView: View {
                     )
                 }
 
+                section(vm.l10n.defaultVATLabel) {
+                    SlidingSegment(
+                        items: [Decimal(27), 18, 5, 0].map { ($0, Formatting.formatDecimal($0, scale: 0) + "%") },
+                        selection: $vm.defaultVAT,
+                        palette: p
+                    )
+                }
+
                 section(vm.l10n.currencySection) {
                     Menu {
                         ForEach(CurrencyCode.allCases) { code in
@@ -58,6 +66,7 @@ struct SettingsSheetView: View {
                     .buttonStyle(PressStyle())
                 }
 
+                #if os(macOS)
                 section(vm.language == .hu ? "Billentyűparancsok" : "Keyboard shortcuts") {
                     VStack(spacing: 0) {
                         ForEach(Array(shortcuts.enumerated()), id: \.offset) { idx, row in
@@ -82,6 +91,8 @@ struct SettingsSheetView: View {
                     .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
                 }
+
+                #endif
 
                 section(vm.l10n.fxECBRef) {
                     VStack(alignment: .leading, spacing: 10) {

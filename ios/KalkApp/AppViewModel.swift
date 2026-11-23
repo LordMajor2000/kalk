@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import Observation
 import KalkCore
 
@@ -29,7 +30,16 @@ enum FXFeeChoice: String, CaseIterable, Identifiable {
 @MainActor
 final class AppViewModel {
     // Navigation & Appearance
-    var mode: AppMode = .simple
+    var mode: AppMode = .simple {
+        didSet {
+            let all = AppMode.allCases
+            let a = all.firstIndex(of: oldValue) ?? 0
+            let b = all.firstIndex(of: mode) ?? 0
+            if a != b { modeDirection = b > a ? 1 : -1 }
+        }
+    }
+    /// Fülváltás iránya (+1 jobbra, −1 balra) — az átmenet ebből csúszik.
+    private(set) var modeDirection: CGFloat = 1
 
     // MARK: Egyszerű számológép (nagy számok, semmi extra)
     var simpleExpr: String = ""
@@ -86,6 +96,19 @@ final class AppViewModel {
         simpleExpr = e
     }
 
+    /// +ÁFA / −ÁFA az egyszerű számológépben az alapértelmezett kulccsal.
+    func simpleApplyVAT(add: Bool) {
+        guard let r = simpleResult else { return }
+        Haptics.medium()
+        let factor = 1 + defaultVAT / 100
+        let out = add ? r * factor : r / factor
+        let rate = Formatting.formatDecimal(defaultVAT, scale: defaultVAT == defaultVAT.rounded0 ? 0 : 1, decimalSeparator: language == .hu ? "," : ".")
+        let base = NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 2)).stringValue
+        simpleHistory = add ? "\(base) + \(rate)% ÁFA =" : "\(base) − \(rate)% ÁFA ="
+        simpleExpr = NSDecimalNumber(decimal: DecimalEngine.round(out, scale: 10)).stringValue
+        simpleJustEvaluated = true
+    }
+
     /// Az egyszerű számológép eredményét új sorként a szalagra teszi.
     func sendSimpleToTape() {
         guard let r = simpleResult else { return }
@@ -130,12 +153,19 @@ final class AppViewModel {
     var fxProvider: FXProvider = .revolut {
         didSet { UserDefaults.standard.set(fxProvider.rawValue, forKey: "kalk.fxProvider") }
     }
+    /// Előre megadott alapértelmezett ÁFA-kulcs (új lapok + egyszerű számológép +ÁFA/−ÁFA).
+    var defaultVAT: Decimal = 27 {
+        didSet { UserDefaults.standard.set(NSDecimalNumber(decimal: defaultVAT).stringValue, forKey: "kalk.defaultVAT") }
+    }
     var revolutPlan: RevolutPlan = .standard {
         didSet { UserDefaults.standard.set(revolutPlan.rawValue, forKey: "kalk.revolutPlan") }
     }
     /// E hónapban már átváltott összeg forintban (a Standard/Plus limithez).
     var revolutUsedString: String = "0"
     var bankFeeString: String = ""
+    /// Revolut élő árfolyam (nil = nincs / nem elérhető → EKB-becslés)
+    var revolutLive: RevolutLiveQuote?
+    var revolutLiveFailed = false
     var fxChartSummary: FXChartSummary = FXChartSummary.fallback(
         from: .EUR,
         to: .HUF,
@@ -152,6 +182,7 @@ final class AppViewModel {
         let loaded = repository.loadSheets(defaultLanguage: .hu)
         self.sheets = loaded
         self.activeSheetID = loaded.first!.id
+        if let raw = UserDefaults.standard.string(forKey: "kalk.defaultVAT"), let v = Decimal(string: raw) { self.defaultVAT = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.fxProvider"), let v = FXProvider(rawValue: raw) { self.fxProvider = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.revolutPlan"), let v = RevolutPlan(rawValue: raw) { self.revolutPlan = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.theme"), let t = AppTheme(rawValue: raw) { self.theme = t }
@@ -471,7 +502,7 @@ final class AppViewModel {
 
     func createSheet(from template: SheetTemplate) {
         Haptics.success()
-        let vat = template.suggestedVAT(currency: activeSheet.baseCurrency, fallback: activeSheet.vatRate)
+        let vat = template.suggestedVAT(currency: activeSheet.baseCurrency, fallback: defaultVAT)
         let newSheet = template.makeSheet(
             currency: activeSheet.baseCurrency,
             vatRate: vat,
@@ -546,7 +577,24 @@ final class AppViewModel {
         case .ecb:
             return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable)
         case .revolut:
-            let fee = revolutFees.total
+            let model = revolutFees
+            if let live = revolutLiveForPair {
+                // élő Revolut-árfolyam; Standardnál a Revolut saját díját használjuk, a havi limitet mi számoljuk
+                var fee = model.total
+                if revolutPlan == .standard, let liveFee = live.planFees["STANDARD"] {
+                    // A Revolut díja már tartalmazza a limit feletti részt — de 0 Ft havi előzménnyel számolva.
+                    // Kivesszük belőle a „nulláról induló” limitdíjat, és a felhasználó valós havi forgalmával tesszük vissza.
+                    let amountHUF = fxAmount * rateTable.rate(from: fxFrom, to: .HUF)
+                    let fromZero = RevolutEstimator.fees(plan: .standard, amount: fxAmount, amountInHUF: amountHUF, usedThisMonthHUF: 0)
+                    fee = max(0, liveFee - fromZero.overLimitFee) + model.overLimitFee
+                }
+                let f = DateFormatter()
+                f.dateFormat = "MM.dd HH:mm"
+                return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable,
+                                          manualRate: live.rate, feeMode: fee > 0 ? .fixed(fee) : .none,
+                                          sourceOverride: .revolutLive, rateDateOverride: f.string(from: live.fetchedAt))
+            }
+            let fee = model.total
             return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable,
                                       feeMode: fee > 0 ? .fixed(fee) : .none)
         case .bank:
@@ -556,6 +604,27 @@ final class AppViewModel {
             let manual = dec(fxManualRateString)
             return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable,
                                       manualRate: (manual ?? 0) > 0 ? manual : nil)
+        }
+    }
+
+    var revolutLiveForPair: RevolutLiveQuote? {
+        guard let live = revolutLive, live.from == fxFrom, live.to == fxTo,
+              Date().timeIntervalSince(live.fetchedAt) < 15 * 60 else { return nil }
+        return live
+    }
+
+    /// Lekéri a Revolut élő árfolyamát; hiba esetén csendben az EKB-becslés marad.
+    func refreshRevolutLive() async {
+        guard fxProvider == .revolut, fxFrom != fxTo else { return }
+        let (from, to) = (fxFrom, fxTo)
+        do {
+            let q = try await RevolutLiveClient.fetch(from: from, to: to, amount: fxAmount, language: language)
+            if from == fxFrom && to == fxTo {
+                revolutLive = q
+                revolutLiveFailed = false
+            }
+        } catch {
+            if !(error is CancellationError) { revolutLiveFailed = true }
         }
     }
 
@@ -654,4 +723,8 @@ final class AppViewModel {
             }
         }
     }
+}
+
+extension Decimal {
+    var rounded0: Decimal { DecimalEngine.round(self, scale: 0) }
 }

@@ -78,7 +78,7 @@ extension SheetTemplate {
         guard currency == .HUF else { return fallback }
         switch self {
         case .restaurantFoodCost, .menuPricing, .dailyClose: return 5
-        default: return 27
+        default: return fallback
         }
     }
 }

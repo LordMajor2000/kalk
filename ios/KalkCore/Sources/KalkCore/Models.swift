@@ -103,6 +103,7 @@ public enum LineFormat: Codable, Hashable, Sendable {
 public enum FXRateSource: String, Codable, Sendable {
     case ecbReference
     case manual
+    case revolutLive
 }
 
 /// Immutable FX snapshot stamped onto a tape row so historical costs never drift

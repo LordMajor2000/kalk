@@ -36,6 +36,7 @@ struct ExportMenu: View {
             ShareLink(item: csv, preview: SharePreview("\(sheet.title).csv")) {
                 Label(vm.l10n.exportCSV, systemImage: "tablecells")
             }
+            .disabled(evaluated.isEmpty)
             ShareLink(item: text) {
                 Label(vm.language == .hu ? "Megosztás szövegként" : "Share as text", systemImage: "square.and.arrow.up")
             }
@@ -45,8 +46,17 @@ struct ExportMenu: View {
             } label: {
                 Label(vm.l10n.exportText, systemImage: "doc.on.doc")
             }
+            Divider()
+            Button { vm.performUndo() } label: {
+                Label(vm.l10n.undo, systemImage: "arrow.uturn.backward")
+            }
+            .disabled(!vm.undoStack.canUndo)
+            Button { vm.performRedo() } label: {
+                Label(vm.l10n.redo, systemImage: "arrow.uturn.forward")
+            }
+            .disabled(!vm.undoStack.canRedo)
         } label: {
-            Image(systemName: "square.and.arrow.up")
+            Image(systemName: "ellipsis")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(p.inkSecondary)
                 .symbolEffect(.bounce, value: tick)
@@ -54,8 +64,6 @@ struct ExportMenu: View {
                 .background(p.surfaceElevated, in: Capsule())
         }
         .menuIndicator(.hidden)
-        .disabled(evaluated.isEmpty)
-        .opacity(evaluated.isEmpty ? 0.4 : 1)
         .accessibilityLabel(vm.l10n.exportTitle)
     }
 }

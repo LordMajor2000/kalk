@@ -30,28 +30,6 @@ struct CalculatorView: View {
 
                 Spacer(minLength: 4)
 
-                // Undo / Redo
-                HStack(spacing: 4) {
-                    Button { vm.performUndo() } label: {
-                        Image(systemName: "arrow.uturn.backward")
-                            .font(.system(size: 12, weight: .semibold))
-                            .frame(width: 28, height: 26)
-                    }
-                    .disabled(!vm.undoStack.canUndo)
-                    .opacity(vm.undoStack.canUndo ? 1 : 0.3)
-
-                    Button { vm.performRedo() } label: {
-                        Image(systemName: "arrow.uturn.forward")
-                            .font(.system(size: 12, weight: .semibold))
-                            .frame(width: 28, height: 26)
-                    }
-                    .disabled(!vm.undoStack.canRedo)
-                    .opacity(vm.undoStack.canRedo ? 1 : 0.3)
-                }
-                .foregroundStyle(p.inkSecondary)
-
-                ExportMenu(vm: vm)
-
                 // Gyors lista mód kapcsoló
                 Button {
                     Haptics.light()
@@ -68,14 +46,12 @@ struct CalculatorView: View {
                 .buttonStyle(PressStyle(scale: 0.9))
                 .accessibilityLabel(vm.l10n.quickList)
 
-                // Always-visible active VAT rate pill
-                Button {
-                    Haptics.light()
-                    showVATPicker = true
-                } label: {
+                // ÁFA-kulcs gyorsváltó
+                VATQuickMenu(vm: vm, current: vm.activeSheet.vatRate, onPick: { vm.updateSheetVAT($0) },
+                             onCustom: { showVATPicker = true }) {
                     let vatStr = Formatting.formatDecimal(
                         vm.activeSheet.vatRate,
-                        scale: 1,
+                        scale: vm.activeSheet.vatRate == vm.activeSheet.vatRate.rounded0 ? 0 : 1,
                         decimalSeparator: vm.language == .hu ? "," : "."
                     )
                     Text("\(vm.l10n.vatLabel) \(vatStr)%")
@@ -84,7 +60,11 @@ struct CalculatorView: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .background(p.accentSoft, in: Capsule())
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: vatStr)
                 }
+
+                ExportMenu(vm: vm)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
@@ -351,7 +331,7 @@ struct CalculatorView: View {
                             .lineLimit(1)
                     }
                     if let stamp = item.line.fxStamp {
-                        Text("\(stamp.source == .ecbReference ? "EKB" : "FX") \(stamp.rateDate)")
+                        Text("\(stamp.source == .ecbReference ? "EKB" : stamp.source == .revolutLive ? "REV" : "FX") \(stamp.rateDate)")
                             .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
                             .foregroundStyle(p.inkMuted)
                             .padding(.horizontal, 5)
@@ -516,10 +496,10 @@ struct CalculatorView: View {
                 // Business VAT controls first
                 quickChip(vm.l10n.vatAdd, accent: false) { vm.applyVATAdd() }
                 quickChip(vm.l10n.vatNet, accent: false) { vm.applyVATNet() }
-                quickChip(vm.l10n.vatAmount, accent: false) { vm.applyVATAmountOnly() }
-
-                // Secondary split menu (÷2, ÷3)
+                // Ritkábbak a ⋯ alatt
                 Menu {
+                    Button(vm.l10n.vatAmount) { vm.applyVATAmountOnly() }
+                    Divider()
                     Button("÷ 2") { vm.applyQuickDivide(2) }
                     Button("÷ 3") { vm.applyQuickDivide(3) }
                     Button("÷ 4") { vm.applyQuickDivide(4) }

@@ -16,6 +16,7 @@
 		27C55B571C418345C17B622D /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
 		2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		2F043D62734B0E4695C9635E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
+		3F899E122A54B20AE5AFD952 /* VATMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65099E2269C7963131BCA7E2 /* VATMenu.swift */; };
 		447F93CB877674D30006875F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E397440DF4EAA992E22C1C /* Theme.swift */; };
 		452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
@@ -29,6 +30,7 @@
 		8E41227A5FA9BDEAA8A45EDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
 		AF1B86E5ECB4E68ADAE4C31B /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 32A51C630B112CC05628CE1B /* KalkCore */; };
 		CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E439E6EA3A028F0EE415E /* Platform.swift */; };
+		D950B91354DBE2D1673829DF /* VATMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65099E2269C7963131BCA7E2 /* VATMenu.swift */; };
 		EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51897B17118CCA6A2995A038 /* Export.swift */; };
 		ECEE34CD4CC272B677AEF16A /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E439E6EA3A028F0EE415E /* Platform.swift */; };
 		EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */; };
@@ -44,6 +46,7 @@
 		4FBA8E8AA0DFBC6F163017A1 /* KALK.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KALK.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		51897B17118CCA6A2995A038 /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
 		5E1C6C7BA05A331ECFE6EE2A /* KalkCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KalkCore; path = KalkCore; sourceTree = SOURCE_ROOT; };
+		65099E2269C7963131BCA7E2 /* VATMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VATMenu.swift; sourceTree = "<group>"; };
 		7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
 		80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpleCalculatorView.swift; sourceTree = "<group>"; };
 		95E397440DF4EAA992E22C1C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -118,6 +121,7 @@
 				80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */,
 				BD468D68E4DBB2F1C2F8E25D /* Strings.swift */,
 				95E397440DF4EAA992E22C1C /* Theme.swift */,
+				65099E2269C7963131BCA7E2 /* VATMenu.swift */,
 			);
 			path = KalkApp;
 			sourceTree = "<group>";
@@ -235,6 +239,7 @@
 				27C55B571C418345C17B622D /* SimpleCalculatorView.swift in Sources */,
 				1ED5FFAD56710DE19EE49E73 /* Strings.swift in Sources */,
 				8ACC89E7E1AA4665D7F63FA6 /* Theme.swift in Sources */,
+				3F899E122A54B20AE5AFD952 /* VATMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -254,6 +259,7 @@
 				5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */,
 				041CA4048E3E444DFAA85982 /* Strings.swift in Sources */,
 				447F93CB877674D30006875F /* Theme.swift in Sources */,
+				D950B91354DBE2D1673829DF /* VATMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -6,6 +6,7 @@ struct FXView: View {
     @Bindable var vm: AppViewModel
     @State private var scrubbedPoint: FXHistoryPoint?
     @State private var swapTurn = 0.0
+    @AppStorage("kalk.fxShowChart") private var showChart = false
     @State private var chartReveal: CGFloat = 0
     @Namespace private var tfNS
 
@@ -102,8 +103,15 @@ struct FXView: View {
 
                 providerPanel
 
-                // Árfolyam-grafikon (másodlagos információ, ezért lent)
-                tradingChartCard
+                // Árfolyam-grafikon: alapból összecsukva, koppintásra nyílik
+                if showChart {
+                    tradingChartCard
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
+                                                removal: .opacity))
+                } else {
+                    chartTeaser
+                        .transition(.opacity)
+                }
 
                 // Insert Frozen Rate into Tape
                 Button {
@@ -123,6 +131,15 @@ struct FXView: View {
         .onChange(of: vm.fxFrom) { _, _ in vm.reloadFXChartImmediate() }
         .onChange(of: vm.fxTo) { _, _ in vm.reloadFXChartImmediate() }
         .task { await vm.fetchLiveFXChart() }
+        // Revolut élő árfolyam: gépelés után 0,4 mp-cel, aztán percenként
+        .task(id: "\(vm.fxFrom.rawValue)\(vm.fxTo.rawValue)\(vm.fxAmountString)\(vm.fxProvider.rawValue)") {
+            guard vm.fxProvider == .revolut else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            while !Task.isCancelled {
+                await vm.refreshRevolutLive()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
     }
 
     // MARK: - Szolgáltató / díj panel
@@ -184,9 +201,7 @@ struct FXView: View {
                                 .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(fees.excessHUF > 0 ? p.warning : p.inkMuted)
                         }
-                        Text(vm.l10n.fxRevolutNote)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(p.inkMuted)
+                        liveStatus
                     }
                 case .ecb:
                     Text(vm.l10n.fxECBDisclaimer)
@@ -218,6 +233,65 @@ struct FXView: View {
         .padding(14)
         .background(p.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(p.border, lineWidth: 1))
+    }
+
+    /// Összecsukott grafikon-sor: pár, árfolyam, változás — koppintásra kinyílik.
+    private var chartTeaser: some View {
+        let p = vm.palette
+        let summary = vm.fxChartSummary
+        let sep = vm.language == .hu ? "," : "."
+        let color = summary.isPlaceholder ? p.inkMuted : (summary.isPositive ? p.positive : p.danger)
+        return Button {
+            Haptics.light()
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { showChart = true }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(color)
+                Text("\(vm.fxFrom.rawValue)/\(vm.fxTo.rawValue)")
+                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .foregroundStyle(p.ink)
+                if !summary.isPlaceholder {
+                    Text("\(summary.isPositive ? "+" : "")\(Formatting.formatDecimal(summary.changePercent, scale: 2, decimalSeparator: sep))% · \(vm.fxTimeframe.label(language: vm.language))")
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(color)
+                }
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(p.inkMuted)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 46)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+        }
+        .buttonStyle(PressStyle(scale: 0.97))
+    }
+
+    private var liveStatus: some View {
+        let p = vm.palette
+        let live = vm.revolutLiveForPair
+        let hu = vm.language == .hu
+        let tf = DateFormatter()
+        tf.dateFormat = "HH:mm"
+        let text: String = {
+            if let live { return hu ? "Revolut élő árfolyam · \(tf.string(from: live.fetchedAt))" : "Revolut live rate · \(tf.string(from: live.fetchedAt))" }
+            if vm.revolutLiveFailed { return hu ? "Revolut most nem elérhető – EKB-becslés" : "Revolut unavailable – ECB estimate" }
+            return hu ? "Revolut árfolyam lekérése…" : "Fetching Revolut rate…"
+        }()
+        let color = live != nil ? p.positive : (vm.revolutLiveFailed ? p.warning : p.inkMuted)
+        return HStack(spacing: 7) {
+            Circle().fill(color).frame(width: 7, height: 7)
+                .shadow(color: color.opacity(0.7), radius: live != nil ? 4 : 0)
+                .phaseAnimator([1.0, 0.45]) { v, phase in v.opacity(live == nil && !vm.revolutLiveFailed ? phase : 1) }
+            Text(text)
+                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                .foregroundStyle(color)
+                .contentTransition(.opacity)
+        }
+        .animation(.easeInOut, value: text)
     }
 
     private func fieldBox(text: Binding<String>, unit: String, width: CGFloat, placeholder: String = "0") -> some View {
@@ -275,6 +349,16 @@ struct FXView: View {
                 }
 
                 Spacer()
+
+                Button {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showChart = false }
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(p.inkMuted)
+                        .frame(width: 26, height: 22)
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
 
                 Button {
                     Task { await vm.refreshECBRates() }

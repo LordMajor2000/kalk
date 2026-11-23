@@ -28,12 +28,14 @@ public enum FXEngine {
         to: CurrencyCode,
         rateTable: ExchangeRateTable,
         manualRate: Decimal? = nil,
-        feeMode: FXFeeMode = .none
+        feeMode: FXFeeMode = .none,
+        sourceOverride: FXRateSource? = nil,
+        rateDateOverride: String? = nil
     ) -> FXQuote {
         let safeAmount = max(Decimal(0), amount)
         let isManual = manualRate != nil && (manualRate ?? 0) > 0
         let appliedRate: Decimal = isManual ? manualRate! : rateTable.rate(from: from, to: to)
-        let rateSource: FXRateSource = isManual ? .manual : .ecbReference
+        let rateSource: FXRateSource = sourceOverride ?? (isManual ? .manual : .ecbReference)
 
         let feeInSource: Decimal
         let feeSummary: String?
@@ -65,7 +67,7 @@ public enum FXEngine {
             effectiveRate: effectiveRate,
             feeInSource: DecimalEngine.round(feeInSource, scale: from.defaultScale),
             netTargetAmount: netTarget,
-            rateDate: rateTable.publicationDate,
+            rateDate: rateDateOverride ?? rateTable.publicationDate,
             source: rateSource,
             feeSummary: feeSummary
         )

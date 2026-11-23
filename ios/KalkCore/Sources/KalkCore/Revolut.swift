@@ -149,3 +149,60 @@ public enum SheetExport {
         return out.joined(separator: "\n")
     }
 }
+
+// MARK: - Revolut élő árfolyam (a revolut.com nyilvános valutaváltó oldalának végpontja)
+
+/// FIGYELEM: nem hivatalos, nem dokumentált végpont — a Revolut bármikor megváltoztathatja.
+/// Hiba esetén a hívó az EKB-becslésre esik vissza.
+public struct RevolutLiveQuote: Hashable, Sendable {
+    public let from: CurrencyCode
+    public let to: CurrencyCode
+    /// 1 `from` = rate `to`
+    public let rate: Decimal
+    public let fetchedAt: Date
+    /// Csomagonkénti díj a forrásdevizában (a végpont jellemzően csak a Standardot adja).
+    public let planFees: [String: Decimal]
+}
+
+public enum RevolutLiveClient {
+    private struct Response: Decodable {
+        struct Rate: Decodable { let rate: Double; let timestamp: Double? }
+        struct Money: Decodable { let amount: Double; let currency: String }
+        struct Fees: Decodable { let total: Money? }
+        struct Plan: Decodable { let id: String; let fees: Fees? }
+        let rate: Rate
+        let plans: [Plan]?
+    }
+
+    public static func fetch(from: CurrencyCode, to: CurrencyCode, amount: Decimal, language: AppLanguage) async throws -> RevolutLiveQuote {
+        let safe = max(amount, 1)
+        let minor = NSDecimalNumber(decimal: DecimalEngine.round(safe * 100, scale: 0)).int64Value
+        var comps = URLComponents(string: "https://www.revolut.com/api/exchange/quote")!
+        comps.queryItems = [
+            URLQueryItem(name: "amount", value: String(minor)),
+            URLQueryItem(name: "country", value: "HU"),
+            URLQueryItem(name: "fromCurrency", value: from.rawValue),
+            URLQueryItem(name: "isRecipientAmount", value: "false"),
+            URLQueryItem(name: "toCurrency", value: to.rawValue),
+        ]
+        var req = URLRequest(url: comps.url!, timeoutInterval: 10)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue(language == .hu ? "hu-HU,hu;q=0.9" : "en-GB,en;q=0.9", forHTTPHeaderField: "Accept-Language")
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+        let decoded = try JSONDecoder().decode(Response.self, from: data)
+        guard decoded.rate.rate > 0, let rate = Decimal(string: String(decoded.rate.rate)) else {
+            throw URLError(.cannotParseResponse)
+        }
+        var fees: [String: Decimal] = [:]
+        for plan in decoded.plans ?? [] {
+            if let total = plan.fees?.total, let d = Decimal(string: String(total.amount)) {
+                fees[plan.id.uppercased()] = d / 100
+            }
+        }
+        let ts = decoded.rate.timestamp.map { Date(timeIntervalSince1970: $0 / 1000) } ?? Date()
+        return RevolutLiveQuote(from: from, to: to, rate: rate, fetchedAt: ts, planFees: fees)
+    }
+}

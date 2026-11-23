@@ -63,6 +63,8 @@ struct L10n {
     var fxProviderECB: String { lang == .hu ? "EKB" : "ECB" }
     var fxProviderBank: String { lang == .hu ? "Bank" : "Bank" }
     var fxProviderManual: String { lang == .hu ? "Saját" : "Custom" }
+    var fxTimeframeMonth: String { lang == .hu ? "hó" : "mo" }
+    var defaultVATLabel: String { lang == .hu ? "Alapértelmezett ÁFA" : "Default VAT" }
     var fxYouGet: String { lang == .hu ? "Ennyit kapsz" : "You get" }
     var fxFeeTotal: String { lang == .hu ? "Díj" : "Fee" }
     var fxWeekendNow: String { lang == .hu ? "Hétvégi felár most érvényes" : "Weekend markup applies now" }

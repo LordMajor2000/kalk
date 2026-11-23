@@ -79,17 +79,34 @@ struct SimpleCalculatorView: View {
                     .accessibilityLabel(bigText)
 
                     HStack(spacing: 8) {
+                        // ÁFA: előre megadott kulccsal, egy koppintás
+                        smallAction("plus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: true) }
+                            .disabled(vm.simpleResult == nil)
+                        smallAction("minus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: false) }
+                            .disabled(vm.simpleResult == nil)
+                        VATQuickMenu(vm: vm, current: vm.defaultVAT, onPick: { vm.defaultVAT = $0 }) {
+                            Text(Formatting.formatDecimal(vm.defaultVAT, scale: vm.defaultVAT == vm.defaultVAT.rounded0 ? 0 : 1, decimalSeparator: decimalSymbol) + "%")
+                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .foregroundStyle(vm.palette.accent)
+                                .padding(.horizontal, 10)
+                                .frame(height: 28)
+                                .background(vm.palette.accentSoft, in: Capsule())
+                                .contentTransition(.numericText())
+                                .animation(.snappy, value: vm.defaultVAT)
+                        }
                         Spacer()
-                        smallAction(copyTick > 0 ? "checkmark" : "square.on.square", vm.l10n.copy) {
+                        smallAction(copyTick > 0 ? "checkmark" : "square.on.square", "") {
                             copyTick += 1
                             vm.copyToClipboard(bigText)
                         }
                         .symbolEffect(.bounce, value: copyTick)
-                        smallAction("text.append", vm.language == .hu ? "Szalagra" : "To tape") {
+                        .accessibilityLabel(vm.l10n.copy)
+                        smallAction("text.append", "") {
                             vm.sendSimpleToTape()
                         }
                         .disabled(vm.simpleResult == nil)
                         .opacity(vm.simpleResult == nil ? 0.35 : 1)
+                        .accessibilityLabel(vm.language == .hu ? "Szalagra" : "To tape")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -126,7 +143,7 @@ struct SimpleCalculatorView: View {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 11, weight: .bold))
                     .contentTransition(.symbolEffect(.replace))
-                Text(label).font(.system(size: 12, weight: .semibold))
+                if !label.isEmpty { Text(label).font(.system(size: 12, weight: .semibold)) }
             }
             .foregroundStyle(p.inkSecondary)
             .padding(.horizontal, 10)

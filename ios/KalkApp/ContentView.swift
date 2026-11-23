@@ -63,10 +63,7 @@ struct ContentView: View {
                     }
                 }
                 .id(vm.mode)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.985, anchor: .top)),
-                    removal: .opacity
-                ))
+                .transition(.kalkTab(direction: vm.modeDirection))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
@@ -86,7 +83,7 @@ struct ContentView: View {
         .buttonStyle(.plain)
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: vm.mode)
+        .animation(.spring(response: 0.42, dampingFraction: 0.84), value: vm.mode)
         .animation(.easeInOut(duration: 0.35), value: vm.theme)
         .sheet(isPresented: $vm.showSettings) {
             SettingsSheetView(vm: vm)
@@ -131,8 +128,52 @@ struct ContentView: View {
                         .matchedGeometryEffect(id: "tab", in: tabNS)
                 }
             }
+            .overlay(alignment: .bottom) {
+                // a logó narancs sávja — fülről fülre csúszik
+                if isActive {
+                    Capsule()
+                        .fill(p.accent)
+                        .frame(width: 16, height: 3)
+                        .shadow(color: p.accent.opacity(0.6), radius: 4)
+                        .matchedGeometryEffect(id: "bar", in: tabNS)
+                        .offset(y: -2)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle(scale: 0.96))
+    }
+}
+
+
+// MARK: - Egyedi fülváltó átmenet: irányfüggő csúszás + elmosás + enyhe mélység
+
+private struct KalkTabModifier: ViewModifier {
+    let offset: CGFloat
+    let blur: CGFloat
+    let scale: CGFloat
+    let opacity: Double
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: offset)
+            .blur(radius: blur)
+            .scaleEffect(scale)
+            .opacity(opacity)
+    }
+}
+
+extension AnyTransition {
+    static func kalkTab(direction: CGFloat) -> AnyTransition {
+        .asymmetric(
+            insertion: .modifier(
+                active: KalkTabModifier(offset: 36 * direction, blur: 10, scale: 0.98, opacity: 0),
+                identity: KalkTabModifier(offset: 0, blur: 0, scale: 1, opacity: 1)
+            ),
+            removal: .modifier(
+                active: KalkTabModifier(offset: -24 * direction, blur: 8, scale: 0.99, opacity: 0),
+                identity: KalkTabModifier(offset: 0, blur: 0, scale: 1, opacity: 1)
+            )
+        )
     }
 }
