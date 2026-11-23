@@ -9,6 +9,9 @@ import {
 import { audio } from './audio.js';
 
 const STORAGE_KEY = 'kalk_modern_v3';
+const THEMES = ['graphite', 'paper', 'midnight', 'moss', 'ceramic', 'ink'];
+// régi (AI-generált) témanevek → új témák
+const THEME_MIGRATION = { obsidian: 'graphite', volt: 'moss', titanium: 'ceramic', rose: 'midnight' };
 const CURRENCIES = ['HUF', 'EUR', 'USD', 'GBP', 'CHF'];
 
 function uid() {
@@ -69,7 +72,7 @@ function loadState() {
           mode: parsed.mode || 'calc',
           sheets: parsed.sheets,
           activeSheetId: parsed.activeSheetId || parsed.sheets[0].id,
-          theme: parsed.theme || 'obsidian',
+          theme: THEME_MIGRATION[parsed.theme] || parsed.theme || 'graphite',
           sound: parsed.sound || 'crisp',
           rates: parsed.ratesUpdatedAt ? { ...DEFAULT_RATES, ...(parsed.rates || {}) } : { ...DEFAULT_RATES },
           ratesUpdatedAt: parsed.ratesUpdatedAt || null,
@@ -93,7 +96,7 @@ function loadState() {
     mode: 'calc',
     sheets,
     activeSheetId: sheets[0].id,
-    theme: 'obsidian',
+    theme: 'graphite',
     sound: 'crisp',
     rates: { ...DEFAULT_RATES },
     ratesUpdatedAt: null,
@@ -239,6 +242,30 @@ function updateClock() {
    Mode Switching
    ========================================================================== */
 
+function moveTabIndicator() {
+  const ind = document.getElementById('tab-indicator');
+  const active = document.querySelector('.mode-tab.active');
+  if (!ind || !active) return;
+  ind.style.width = `${active.offsetWidth}px`;
+  ind.style.transform = `translateX(${active.offsetLeft}px)`;
+}
+window.addEventListener('resize', moveTabIndicator);
+
+/** Gépelt billentyűhöz tartozó képernyő-gomb rövid benyomása. */
+function flashKey(selector) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 120);
+}
+
+function pop(el) {
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
 function setMode(mode) {
   state.mode = mode;
   dom.modeTabs.forEach((btn) => {
@@ -249,6 +276,10 @@ function setMode(mode) {
   Object.entries(dom.views).forEach(([k, el]) => {
     el.classList.toggle('active', k === mode);
   });
+  moveTabIndicator();
+  const header = document.querySelector('.mode-header');
+  header.classList.add('bump');
+  setTimeout(() => header.classList.remove('bump'), 380);
   saveState();
   if (mode === 'calc') renderCalc({ scrollBottom: true });
   if (mode === 'fx') renderFx();
@@ -523,6 +554,8 @@ function handleCalcClear() {
 function handleCalcCommit() {
   const sheet = getActiveSheet();
   audio.play('equals');
+  pop(dom.activeResultValue);
+  flashKey('[data-action="commit"]');
   if (editingLineId) {
     editingLineId = null;
     saveState();
@@ -619,8 +652,9 @@ function renderFxChart(from, to, timeframe) {
   const offline = !navigator.onLine;
   const decimals = to === 'HUF' ? 2 : 4;
 
-  const colorVar = placeholder ? 'var(--text-3, #71717A)' : isUp ? 'var(--green)' : 'var(--danger)';
-  const strokeHex = placeholder ? '#71717A' : isUp ? '#22C55E' : '#EF4444';
+  const css = getComputedStyle(document.documentElement);
+  const colorVar = placeholder ? 'var(--ink-muted)' : isUp ? 'var(--green)' : 'var(--danger)';
+  const strokeHex = (placeholder ? css.getPropertyValue('--ink-muted') : isUp ? css.getPropertyValue('--green') : css.getPropertyValue('--danger')).trim();
 
   dom.fxChartPair.textContent = `${from} / ${to}`;
   dom.fxChartDelta.textContent = placeholder
@@ -673,8 +707,8 @@ function renderFxChart(from, to, timeframe) {
       </linearGradient>
     </defs>
     <line x1="0" y1="${openY}" x2="${W}" y2="${openY}" stroke="currentColor" stroke-opacity="0.2" stroke-dasharray="4 4" stroke-width="1" />
-    <path d="${areaPath}" fill="url(#fxGrad)" />
-    <path d="${linePath}" fill="none" stroke="${strokeHex}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path class="area" d="${areaPath}" fill="url(#fxGrad)" />
+    <path class="line" d="${linePath}" fill="none" stroke="${strokeHex}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
     <circle cx="${endPt.x.toFixed(1)}" cy="${endPt.y.toFixed(1)}" r="3.5" fill="${strokeHex}" />
   `;
 
@@ -922,7 +956,10 @@ function createNewSheet() {
    ========================================================================== */
 
 function applyTheme(theme) {
+  if (!THEMES.includes(theme)) theme = 'graphite';
   state.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg-app').trim() || '#0E0D0C');
   dom.html.setAttribute('data-theme', theme);
   dom.themeGrid.querySelectorAll('.theme-card').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.themeChoice === theme);
@@ -1180,6 +1217,8 @@ function bindEvents() {
 
   dom.fxSwapBtn.addEventListener('click', () => {
     audio.play('tick');
+    dom.fxSwapBtn.classList.toggle('spin');
+    pop(dom.fxToAmount);
     const tmp = state.fx.from;
     state.fx.from = state.fx.to;
     state.fx.to = tmp;
@@ -1333,15 +1372,18 @@ function bindEvents() {
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
         audio.play('digit');
+        flashKey(`#keypad [data-insert="${e.key}"]`);
         insertIntoExpr(e.key);
       } else if (e.key === '.' || e.key === ',') {
         e.preventDefault();
         audio.play('digit');
         insertIntoExpr(',');
-      } else if (['+', '-', '*', '/', '(', ')', '%'].includes(e.key)) {
+      } else if (['+', '-', '*', '/', '(', ')', '%', 'x', ':'].includes(e.key)) {
         e.preventDefault();
         audio.play('op');
-        insertIntoExpr(e.key);
+        const k = e.key === 'x' ? '*' : e.key === ':' ? '/' : e.key;
+        flashKey(`#keypad [data-insert="${k}"]`);
+        insertIntoExpr(k);
       } else if (e.key === 'Enter' || e.key === '=') {
         e.preventDefault();
         handleCalcCommit();
@@ -1364,3 +1406,5 @@ setInterval(updateClock, 30000);
 bindEvents();
 setMode(state.mode);
 autoRefreshRates();
+
+requestAnimationFrame(moveTabIndicator);

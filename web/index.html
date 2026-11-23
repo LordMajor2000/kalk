@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hu" data-theme="obsidian">
+<html lang="hu" data-theme="graphite">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -8,8 +8,10 @@
   <title>KALK — számológép és árfolyam</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121110'/%3E%3Crect x='21.5' y='32.7' width='50' height='11.8' rx='5.9' fill='%23F5F1EA'/%3E%3Crect x='28.5' y='55.5' width='50' height='11.8' rx='5.9' fill='%23FF5A1F'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0E0D0C" />
 </head>
 <body>
   <div class="stage">
@@ -37,7 +39,9 @@
 
         <!-- Unified Modern Mode Bar -->
         <header class="mode-header">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><rect class="bar-top" x="21.5" y="32.7" width="50" height="11.8" rx="5.9"/><rect class="bar-bot" x="28.5" y="55.5" width="50" height="11.8" rx="5.9"/></svg></span>
           <nav class="mode-switcher" role="tablist" aria-label="Módok">
+            <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
             <button class="mode-tab active" data-mode="calc" role="tab" aria-selected="true">Számológép</button>
             <button class="mode-tab" data-mode="fx" role="tab" aria-selected="false">Árfolyam</button>
             <button class="mode-tab" data-mode="history" role="tab" aria-selected="false">
@@ -310,29 +314,29 @@
             <div class="setting-group">
               <label class="setting-label">Színvilág</label>
               <div class="theme-grid" id="theme-grid">
-                <button class="theme-card active" data-theme-choice="obsidian">
-                  <span class="theme-swatch" style="background:#09090B; border-color:#27272A">
-                    <i style="background:#6366F1"></i>
-                  </span>
-                  <span>Obsidian Pro</span>
+                <button class="theme-card" data-theme-choice="graphite" data-theme="graphite">
+                  <span class="mini-calc"><span class="mini-display">1 240 Ft</span><span class="mini-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                  <span class="theme-meta"><span><b>Grafit</b><small>Meleg grafit, jelzőnarancs</small></span><span class="theme-check"></span></span>
                 </button>
-                <button class="theme-card" data-theme-choice="volt">
-                  <span class="theme-swatch" style="background:#070809; border-color:#26292E">
-                    <i style="background:#D4FF00"></i>
-                  </span>
-                  <span>Volt Carbon</span>
+                <button class="theme-card" data-theme-choice="paper" data-theme="paper">
+                  <span class="mini-calc"><span class="mini-display">1 240 Ft</span><span class="mini-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                  <span class="theme-meta"><span><b>Papír</b><small>Számolószalag-papír</small></span><span class="theme-check"></span></span>
                 </button>
-                <button class="theme-card" data-theme-choice="titanium">
-                  <span class="theme-swatch" style="background:#F8F9FB; border-color:#D8DDE6">
-                    <i style="background:#2563EB"></i>
-                  </span>
-                  <span>Titanium Light</span>
+                <button class="theme-card" data-theme-choice="midnight" data-theme="midnight">
+                  <span class="mini-calc"><span class="mini-display">1 240 Ft</span><span class="mini-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                  <span class="theme-meta"><span><b>Éjfél</b><small>Mélykék, jégfény</small></span><span class="theme-check"></span></span>
                 </button>
-                <button class="theme-card" data-theme-choice="rose">
-                  <span class="theme-swatch" style="background:#0C0A10; border-color:#2C2538">
-                    <i style="background:#FF3B6B"></i>
-                  </span>
-                  <span>Midnight Rose</span>
+                <button class="theme-card" data-theme-choice="moss" data-theme="moss">
+                  <span class="mini-calc"><span class="mini-display">1 240 Ft</span><span class="mini-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                  <span class="theme-meta"><span><b>Moha</b><small>Erdőzöld, savas lime</small></span><span class="theme-check"></span></span>
+                </button>
+                <button class="theme-card" data-theme-choice="ceramic" data-theme="ceramic">
+                  <span class="mini-calc"><span class="mini-display">1 240 Ft</span><span class="mini-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                  <span class="theme-meta"><span><b>Kerámia</b><small>Matt kerámia, kobalt</small></span><span class="theme-check"></span></span>
+                </button>
+                <button class="theme-card" data-theme-choice="ink" data-theme="ink">
+                  <span class="mini-calc"><span class="mini-display">1 240 Ft</span><span class="mini-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                  <span class="theme-meta"><span><b>Tus</b><small>Tiszta fekete, OLED</small></span><span class="theme-check"></span></span>
                 </button>
               </div>
             </div>
