@@ -10,6 +10,7 @@
 		01E88E5E12531B5386A44474 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51897B17118CCA6A2995A038 /* Export.swift */; };
 		041CA4048E3E444DFAA85982 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD468D68E4DBB2F1C2F8E25D /* Strings.swift */; };
 		136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */; };
+		1B7C1E60991B46CC8708B499 /* FloatingAIAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC3CB7548AFAF2D55E470D10 /* FloatingAIAssistant.swift */; };
 		1ED5FFAD56710DE19EE49E73 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD468D68E4DBB2F1C2F8E25D /* Strings.swift */; };
 		1FB270301B2832B2EA0A413F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
 		2015416E80753B2F06CCADBD /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4F57300DC6A639ECA0DCC39B /* KalkCore */; };
@@ -24,6 +25,7 @@
 		452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		4D70B25D655FC76817BEC1B3 /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 982EB93840503DFC8472A4E9 /* KalkCore */; };
 		5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
+		5EC9246BB1FD356A1E7A8878 /* FloatingAIAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC3CB7548AFAF2D55E470D10 /* FloatingAIAssistant.swift */; };
 		632E480FD4B47714D2D185E7 /* KALKWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F55848F05A45A2084AAA749B /* KALKWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
 		6C5966C8DED7946384B8AB3D /* AISupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F5946196DA496FEFB790AA /* AISupport.swift */; };
@@ -117,6 +119,7 @@
 		E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheetView.swift; sourceTree = "<group>"; };
 		F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorView.swift; sourceTree = "<group>"; };
 		F55848F05A45A2084AAA749B /* KALKWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KALKWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC3CB7548AFAF2D55E470D10 /* FloatingAIAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingAIAssistant.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -202,6 +205,7 @@
 				F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */,
 				A5199E04B1112CDF70B2A943 /* ContentView.swift */,
 				51897B17118CCA6A2995A038 /* Export.swift */,
+				FC3CB7548AFAF2D55E470D10 /* FloatingAIAssistant.swift */,
 				1BC4857D32E2E146652CEEF7 /* FXView.swift */,
 				C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */,
 				B2A0DC7D3243DB1E209D75D9 /* KalkShortcuts.swift */,
@@ -384,6 +388,7 @@
 				2F043D62734B0E4695C9635E /* ContentView.swift in Sources */,
 				EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */,
 				FA54BB9FB2D9F396062A66FF /* FXView.swift in Sources */,
+				1B7C1E60991B46CC8708B499 /* FloatingAIAssistant.swift in Sources */,
 				F5EEC11C010349C637AABA67 /* KalkApp.swift in Sources */,
 				B3AFC584E3B264AA6B19D1AE /* KalkShortcuts.swift in Sources */,
 				ECEE34CD4CC272B677AEF16A /* Platform.swift in Sources */,
@@ -423,6 +428,7 @@
 				65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */,
 				01E88E5E12531B5386A44474 /* Export.swift in Sources */,
 				83F504FD9B64D817B7050F43 /* FXView.swift in Sources */,
+				5EC9246BB1FD356A1E7A8878 /* FloatingAIAssistant.swift in Sources */,
 				8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */,
 				756BEDDB7DD2E3E5336D7CA7 /* KalkShortcuts.swift in Sources */,
 				CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */,

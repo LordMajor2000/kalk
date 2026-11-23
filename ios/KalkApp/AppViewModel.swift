@@ -231,6 +231,52 @@ final class AppViewModel {
         }
     }
 
+    var showAIAssistant = false
+    var showFloatingAI: Bool = true {
+        didSet { UserDefaults.standard.set(showFloatingAI, forKey: "kalk.showFloatingAI") }
+    }
+    var aiAdvice: AIAdvice?
+    var aiAdviceBusy = false
+    var aiAdviceError: String?
+
+    func askAIAdvice(_ question: String) async {
+        guard let key = KeyStore.read(), !key.isEmpty else {
+            aiAdviceError = AIError.missingKey.errorDescription
+            return
+        }
+        aiAdviceBusy = true
+        aiAdviceError = nil
+        defer { aiAdviceBusy = false }
+        do {
+            let res = try await ClaudeAI.advise(
+                apiKey: key,
+                model: aiModel,
+                question: question,
+                sheet: activeSheet,
+                evaluated: evaluatedLines,
+                language: language
+            )
+            aiAdvice = res
+            Haptics.success()
+        } catch {
+            aiAdviceError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            Haptics.medium()
+        }
+    }
+
+    func applyAIAdviceLines(_ draftLines: [AIDraftLine]) {
+        let tape = ClaudeAI.tapeLines(from: AIDraft(title: activeSheet.title, lines: draftLines), currency: activeSheet.baseCurrency)
+        guard !tape.isEmpty else { return }
+        Haptics.success()
+        undoStack.recordSnapshot(activeSheet.lines)
+        var sheet = activeSheet
+        sheet.lines.append(contentsOf: tape)
+        activeSheet = sheet
+        editingLineID = nil
+        mode = .calculator
+        showToast(language == .hu ? "\(tape.count) sor hozzáadva" : "Added \(tape.count) rows")
+    }
+
     /// Jóváhagyott tervezet → szalag (új lapként vagy a mostanihoz).
     func applyAIDraft(_ draft: AIDraft, asNewSheet: Bool) {
         let lines = ClaudeAI.tapeLines(from: draft, currency: activeSheet.baseCurrency)
@@ -294,6 +340,9 @@ final class AppViewModel {
         self.activeSheetID = loaded.first!.id
         if UserDefaults.standard.object(forKey: "kalk.iCloudEnabled") != nil {
             self.iCloudEnabled = UserDefaults.standard.bool(forKey: "kalk.iCloudEnabled")
+        }
+        if UserDefaults.standard.object(forKey: "kalk.showFloatingAI") != nil {
+            self.showFloatingAI = UserDefaults.standard.bool(forKey: "kalk.showFloatingAI")
         }
         if let data = UserDefaults.standard.data(forKey: "kalk.simpleLog"),
            let log = try? JSONDecoder().decode([SimpleLogItem].self, from: data) { self.simpleLog = log }

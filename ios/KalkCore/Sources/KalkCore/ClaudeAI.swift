@@ -39,6 +39,21 @@ public struct AIDraftLine: Identifiable, Hashable, Sendable, Codable {
 public struct AIDraft: Sendable, Codable {
     public var title: String
     public var lines: [AIDraftLine]
+
+    public init(title: String, lines: [AIDraftLine]) {
+        self.title = title
+        self.lines = lines
+    }
+}
+
+public struct AIAdvice: Sendable, Codable {
+    public var reply: String
+    public var suggestedLines: [AIDraftLine]
+
+    public init(reply: String, suggestedLines: [AIDraftLine] = []) {
+        self.reply = reply
+        self.suggestedLines = suggestedLines
+    }
 }
 
 public enum AIError: LocalizedError, Sendable {
@@ -208,5 +223,105 @@ public enum ClaudeAI {
                      format: .currency(currency),
                      isHighlightedResult: d.kind == .total)
         }
+    }
+
+    static var adviceSchema: [String: Any] { [
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reply", "suggestedLines"],
+        "properties": [
+            "reply": ["type": "string"],
+            "suggestedLines": [
+                "type": "array",
+                "items": [
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label", "formula", "kind"],
+                    "properties": [
+                        "label": ["type": "string"],
+                        "formula": ["type": "string"],
+                        "kind": ["type": "string", "enum": ["item", "total", "note"]],
+                    ],
+                ],
+            ],
+        ],
+    ] }
+
+    /// Kontextus-érzékeny AI tanácsadás és közvetlen sor-javaslat az aktuális lap alapján.
+    public static func advise(
+        apiKey: String,
+        model: AIModel,
+        question: String,
+        sheet: CalcSheet,
+        evaluated: [EvaluatedLine],
+        language: AppLanguage
+    ) async throws -> AIAdvice {
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { throw AIError.missingKey }
+
+        let contextText = Formatting.exportPlainText(sheet: sheet, evaluated: evaluated, language: language)
+        let vatStr = NSDecimalNumber(decimal: sheet.vatRate).stringValue
+        let system = """
+        You are KALK's built-in business & pricing assistant inside an iOS/macOS tape calculator.
+        You see the user's current live sheet and numbers.
+        Respond in \(language == .hu ? "concise, practical Hungarian" : "concise, practical English").
+        Rules:
+        - Give direct, sharp, actionable advice (2-5 short sentences max) in `reply`.
+        - Never call contribution margin "profit"; distinguish net revenue, variable costs, and margin.
+        - If the user asks to add items, test a discount, or model a scenario, include clean KALK rows in `suggestedLines` \
+          using ONLY digits, decimal point, + - * / ( ) % or `sum`. Otherwise return an empty `suggestedLines` array.
+        - Base currency: \(sheet.baseCurrency.rawValue), active VAT: \(vatStr)%.
+        """
+
+        let userPrompt = """
+        Current sheet:
+        \(contextText)
+
+        User question / request:
+        \(question)
+        """
+
+        var body: [String: Any] = [
+            "model": model.rawValue,
+            "max_tokens": 2000,
+            "system": system,
+            "messages": [["role": "user", "content": [["type": "text", "text": userPrompt]]]],
+            "output_config": [
+                "effort": "low",
+                "format": ["type": "json_schema", "schema": adviceSchema],
+            ],
+        ]
+        var betas: [String] = []
+        if model == .opus {
+            body["fallbacks"] = "default"
+            betas.append("server-side-fallback-2026-07-01")
+        }
+
+        var req = URLRequest(url: endpoint, timeoutInterval: 60)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "x-api-key")
+        req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
+        if !betas.isEmpty { req.setValue(betas.joined(separator: ","), forHTTPHeaderField: "anthropic-beta") }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
+                .flatMap { ($0["error"] as? [String: Any])?["message"] as? String } ?? ""
+            throw AIError.http(status, msg)
+        }
+
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw AIError.unreadable }
+        let stop = json["stop_reason"] as? String
+        if stop == "refusal" { throw AIError.refused }
+        if stop == "max_tokens" { throw AIError.truncated }
+        let blocks = json["content"] as? [[String: Any]] ?? []
+        let text = blocks.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
+        guard let textData = text.data(using: .utf8),
+              var advice = try? JSONDecoder().decode(AIAdvice.self, from: textData) else { throw AIError.unreadable }
+        advice.suggestedLines = advice.suggestedLines.map(sanitize)
+        return advice
     }
 }

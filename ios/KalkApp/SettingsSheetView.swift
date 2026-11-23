@@ -152,6 +152,12 @@ struct SettingsSheetView: View {
                         }
                         SlidingSegment(items: AIModel.allCases.map { ($0, $0 == .opus ? "Opus 5.5" : "Haiku 5.5") },
                                        selection: $vm.aiModel, palette: p)
+                        Toggle(isOn: $vm.showFloatingAI) {
+                            Text(vm.language == .hu ? "Lebegő AI gomb megjelenítése" : "Show floating AI orb")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(p.ink)
+                        }
+                        .tint(p.accent)
                         Text(vm.aiModel.title(vm.language) + (vm.language == .hu
                              ? ". Kulcsot a console.anthropic.com oldalon kérhetsz; a költség a kulcs gazdájánál jelentkezik. A kulcs nem szinkronizálódik iCloudba."
                              : ". Get a key at console.anthropic.com; usage is billed to the key owner. The key is never synced."))

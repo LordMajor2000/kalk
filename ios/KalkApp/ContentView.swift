@@ -80,6 +80,12 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
+            // Lebegő, elrejthető AI asszisztens minden nézet felett
+            if vm.showFloatingAI {
+                FloatingAIOrb(vm: vm)
+                    .zIndex(5)
+            }
+
             // Toast Notification
             if let toast = vm.toastMessage {
                 Text(toast)
@@ -98,6 +104,12 @@ struct ContentView: View {
         .menuIndicator(.hidden)
         .animation(.spring(response: 0.42, dampingFraction: 0.84), value: vm.mode)
         .animation(.easeInOut(duration: 0.35), value: vm.theme)
+        .sheet(isPresented: $vm.showAIAssistant) {
+            AIAssistantSheet(vm: vm)
+                .buttonStyle(.plain)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $vm.showAIImport) {
             AIImportView(vm: vm)
                 .buttonStyle(.plain)
