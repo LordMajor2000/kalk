@@ -6,6 +6,11 @@ struct CalculatorView: View {
     @State private var showVATPicker = false
     @State private var copyTick = 0
     @State private var commitTick = 0
+    @State private var quickText = ""
+    @State private var flashKey: String?
+    @State private var quickShake = 0
+    @FocusState private var quickFocused: Bool
+    @FocusState private var padFocused: Bool
 
     var body: some View {
         let p = vm.palette
@@ -45,6 +50,22 @@ struct CalculatorView: View {
                     .opacity(vm.undoStack.canRedo ? 1 : 0.3)
                 }
                 .foregroundStyle(p.inkSecondary)
+
+                // Gyors lista mód kapcsoló
+                Button {
+                    Haptics.light()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) { vm.quickListMode.toggle() }
+                    quickFocused = vm.quickListMode
+                } label: {
+                    Image(systemName: vm.quickListMode ? "keyboard" : "list.bullet.rectangle")
+                        .font(.system(size: 12, weight: .semibold))
+                        .contentTransition(.symbolEffect(.replace))
+                        .foregroundStyle(vm.quickListMode ? p.accentInk : p.inkSecondary)
+                        .frame(width: 30, height: 26)
+                        .background(vm.quickListMode ? p.accent : p.surfaceElevated, in: Capsule())
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
+                .accessibilityLabel(vm.l10n.quickList)
 
                 // Always-visible active VAT rate pill
                 Button {
@@ -106,22 +127,37 @@ struct CalculatorView: View {
                 }
             }
 
-            // Active Line Display & Editor
-            activeStageView(evaluated: evaluated)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+            if vm.quickListMode {
+                quickListPanel
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                Group {
+                    // Active Line Display & Editor
+                    activeStageView(evaluated: evaluated)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
 
-            // Business-first Quick Bar (VAT + Row References + Secondary ÷2/÷3 Menu)
-            quickBarView(evaluated: evaluated)
-                .padding(.bottom, 8)
+                    // Business-first Quick Bar (VAT + Row References + Secondary ÷2/÷3 Menu)
+                    quickBarView(evaluated: evaluated)
+                        .padding(.bottom, 8)
 
-            // Modern Floating Keypad
-            keypadView
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                    // Modern Floating Keypad
+                    keypadView
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
         .focusable()
+        .focused($padFocused)
         .focusEffectDisabled()
+        .onAppear { if !vm.quickListMode { padFocused = true } }
+        .onChange(of: vm.quickListMode) { _, on in
+            if on { quickFocused = true } else { padFocused = true }
+        }
         .onKeyPress(phases: .down) { press in
             handleHardwareKey(press)
         }
@@ -132,37 +168,172 @@ struct CalculatorView: View {
         }
     }
 
+    /// Gyors lista: egy sorban név + mennyiség × ár, Enterre rögzít, alul élő végösszeg.
+    private var quickListPanel: some View {
+        let p = vm.palette
+        let sep = vm.language == .hu ? "," : "."
+        let totalText = vm.sheetRunningTotal.map {
+            Formatting.formatCurrency($0, currency: vm.activeSheet.baseCurrency, decimalSeparator: sep)
+        } ?? "—"
+
+        return VStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(vm.l10n.total.uppercased())
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .tracking(1)
+                    .foregroundStyle(p.inkMuted)
+                Spacer()
+                Text(totalText)
+                    .font(.system(size: 30, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(p.ink)
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.35, dampingFraction: 0.8), value: totalText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(p.accent)
+                TextField(vm.l10n.quickListPlaceholder, text: $quickText)
+                    .font(.system(size: 16, weight: .medium, design: .monospaced))
+                    .foregroundStyle(p.ink)
+                    .focused($quickFocused)
+                    .submitLabel(.next)
+                    .autocorrectionDisabled()
+                    .onSubmit { submitQuick() }
+                Button { submitQuick() } label: {
+                    Image(systemName: "return")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(p.accentInk)
+                        .frame(width: 36, height: 32)
+                        .background(p.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(KeyPressStyle(pressedScale: 0.88))
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .frame(height: 46)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(quickFocused ? p.accent : p.border, lineWidth: 1))
+            .keyframeAnimator(initialValue: 0.0, trigger: quickShake) { view, x in
+                view.offset(x: x)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    LinearKeyframe(-8, duration: 0.05)
+                    LinearKeyframe(8, duration: 0.07)
+                    LinearKeyframe(-5, duration: 0.07)
+                    LinearKeyframe(0, duration: 0.06)
+                }
+            }
+
+            Text(quickShake > 0 && !quickText.isEmpty ? vm.l10n.quickListInvalid : vm.l10n.quickListHint)
+                .font(.system(size: 11.5))
+                .foregroundStyle(quickShake > 0 && !quickText.isEmpty ? p.danger : p.inkMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentTransition(.opacity)
+        }
+        .padding(14)
+        .background(p.surfaceElevated.opacity(0.5), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onAppear { quickFocused = true }
+    }
+
+    private func submitQuick() {
+        if vm.quickAdd(quickText) {
+            quickText = ""
+            quickShake = 0
+        } else if !quickText.isEmpty {
+            Haptics.medium()
+            quickShake += 1
+        }
+        quickFocused = true
+    }
+
     /// Fizikai billentyűzet: számok, műveletek, Enter = rögzít, Backspace, Esc = törlés.
+    /// Teljes billentyűzetes vezérlés (Mac, iPad/iPhone + billentyűzet).
+    /// Számok és műveletek · Enter/= rögzít · ⌫ törlés · ⌘⌫ sor törlése · Del/Esc mindent töröl
+    /// ↑↓ sorok léptetése · ⌘C eredmény másolása · ⌘V beillesztés · ⌘Z / ⇧⌘Z vissza/újra
     private func handleHardwareKey(_ press: KeyPress) -> KeyPress.Result {
+        if vm.quickListMode { return .ignored }
+        let mods = press.modifiers
+        let ch = press.characters.lowercased()
+
+        if mods.contains(.command) {
+            switch (ch, mods.contains(.shift)) {
+            case ("z", false): vm.performUndo(); return .handled
+            case ("z", true): vm.performRedo(); return .handled
+            case ("c", _):
+                let evaluated = vm.evaluatedLines
+                if let item = vm.activeEvaluatedDraft ?? evaluated.last {
+                    copyTick += 1
+                    vm.copyToClipboard(Formatting.formatLineValue(item, language: vm.language))
+                }
+                return .handled
+            case ("v", _): vm.pasteIntoFormula(); return .handled
+            default: break
+            }
+            if press.key == .delete { flash("AC"); vm.clearFormulaOnly(); return .handled }
+            return .ignored
+        }
+
         switch press.key {
         case .return:
+            flash("=")
             commitTick += 1
             vm.commitCurrentLine()
             return .handled
         case .delete:
+            flash("delete.left")
             vm.backspace()
             return .handled
-        case .escape:
-            vm.clearCurrent()
+        case .deleteForward, .escape:
+            flash("AC")
+            if press.key == .escape, vm.editingLineID != nil {
+                vm.editingLineID = nil
+            } else {
+                vm.clearCurrent()
+            }
+            return .handled
+        case .upArrow:
+            vm.moveSelection(by: -1)
+            return .handled
+        case .downArrow:
+            vm.moveSelection(by: 1)
             return .handled
         default:
             break
         }
-        guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
-        let ch = press.characters
+        guard mods.subtracting([.shift, .numericPad]).isEmpty else { return .ignored }
         let decimal = vm.language == .hu ? "," : "."
         switch ch {
-        case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "-", "*", "/", "%", "(", ")":
-            vm.appendInput(ch)
-        case ",", ".":
-            vm.appendInput(decimal)
+        case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
+            flash(ch); vm.appendInput(ch)
+        case "+": flash("+"); vm.appendInput("+")
+        case "-": flash("−"); vm.appendInput("-")
+        case "*", "x": flash("×"); vm.appendInput("*")
+        case "/", ":": flash("÷"); vm.appendInput("/")
+        case "%": flash("%"); vm.appendInput("%")
+        case "(", ")": flash("()"); vm.appendInput(ch)
+        case ",", ".": flash(decimal); vm.appendInput(decimal)
         case "=":
+            flash("=")
             commitTick += 1
             vm.commitCurrentLine()
         default:
             return .ignored
         }
         return .handled
+    }
+
+    /// A gépelt billentyűnek megfelelő képernyő-gomb röviden benyomódik.
+    private func flash(_ id: String) {
+        flashKey = id
+        Task {
+            try? await Task.sleep(for: .milliseconds(130))
+            if flashKey == id { flashKey = nil }
+        }
     }
 
     private func tapeRowView(index: Int, item: EvaluatedLine) -> some View {
@@ -432,7 +603,21 @@ struct CalculatorView: View {
     }
 
     private func keyButton(_ spec: KeySpec) -> some View {
-        keyButtonContent(spec).buttonStyle(KeyPressStyle())
+        let id: String = {
+            switch spec {
+            case .num(let s): return s
+            case .fn(let s, _): return s == "C" ? "AC" : s
+            case .icon(let n, _): return n
+            case .op(let s, _): return s
+            case .eq: return "="
+            }
+        }()
+        let lit = flashKey == id
+        return keyButtonContent(spec)
+            .buttonStyle(KeyPressStyle())
+            .scaleEffect(lit ? 0.92 : 1)
+            .brightness(lit ? 0.08 : 0)
+            .animation(.spring(response: 0.2, dampingFraction: 0.5), value: lit)
     }
 
     @ViewBuilder

@@ -1,9 +1,35 @@
 import Foundation
 
+public enum TemplateCategory: String, CaseIterable, Identifiable, Sendable {
+    case hospitality, business, webshop, everyday
+
+    public var id: String { rawValue }
+
+    public func title(_ lang: AppLanguage) -> String {
+        let hu = lang == .hu
+        switch self {
+        case .hospitality: return hu ? "Vendéglátás" : "Hospitality"
+        case .business: return hu ? "Vállalkozás" : "Business"
+        case .webshop: return hu ? "Webshop" : "E-commerce"
+        case .everyday: return hu ? "Hétköznapi" : "Everyday"
+        }
+    }
+}
+
 public enum SheetTemplate: String, CaseIterable, Identifiable, Sendable {
     case blank
     case webshopPricing
     case restaurantFoodCost
+    case menuPricing
+    case dailyClose
+    case tipSplit
+    case inventory
+    case invoice
+    case marginMarkup
+    case breakEven
+    case adBudget
+    case tripSplit
+    case shoppingList
 
     public var id: String { rawValue }
 
@@ -26,6 +52,9 @@ public enum SheetTemplate: String, CaseIterable, Identifiable, Sendable {
 
         case .restaurantFoodCost:
             return makeRestaurantSheet(currency: currency, vatRate: vatRate, language: language)
+
+        default:
+            return makeExtraSheet(currency: currency, vatRate: vatRate, language: language)
         }
     }
 

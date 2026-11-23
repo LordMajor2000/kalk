@@ -8,6 +8,14 @@ struct L10n {
     var tabFX: String { lang == .hu ? "Árfolyam" : "FX Rates" }
     var tabSheets: String { lang == .hu ? "Lapok" : "Sheets" }
 
+    var quickList: String { lang == .hu ? "Gyors lista" : "Quick list" }
+    var quickListPlaceholder: String { lang == .hu ? "pl. liszt 12x450" : "e.g. flour 12x450" }
+    var quickListHint: String {
+        lang == .hu ? "Név, utána mennyiség × ár · Enter = új sor" : "Name, then qty × price · Enter = new row"
+    }
+    var quickListInvalid: String { lang == .hu ? "Kell bele egy szám, pl. tej 6x390" : "Needs a number, e.g. milk 6x390" }
+    var total: String { lang == .hu ? "Összesen" : "Total" }
+    var templateLibrary: String { lang == .hu ? "Sablontár" : "Templates" }
     var noHistory: String { lang == .hu ? "Nincs előzmény (offline)" : "No history (offline)" }
 
     var vatLabel: String { lang == .hu ? "ÁFA" : "VAT" }

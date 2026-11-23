@@ -137,3 +137,45 @@ final class KalkCoreTests: XCTestCase {
         XCTAssertEqual(redone, v2)
     }
 }
+
+final class TemplateCatalogTests: XCTestCase {
+    func testEveryTemplateEvaluatesWithoutErrors() {
+        for tpl in SheetTemplate.allCases {
+            for cur in [CurrencyCode.HUF, .EUR] {
+                let vat = tpl.suggestedVAT(currency: cur, fallback: 20)
+                let sheet = tpl.makeSheet(currency: cur, vatRate: vat, language: .hu)
+                let eval = DecimalEngine.evaluate(sheet: sheet)
+                for e in eval {
+                    XCTAssertNil(e.error, "\(tpl) \(cur) – \(e.line.label): \(e.error ?? "")")
+                    XCTAssertNotNil(e.roundedValue, "\(tpl) \(cur) – \(e.line.label)")
+                }
+            }
+        }
+    }
+
+    func testMenuPricingMath() {
+        let sheet = SheetTemplate.menuPricing.makeSheet(currency: .HUF, vatRate: 5, language: .hu)
+        let e = DecimalEngine.evaluate(sheet: sheet)
+        // 1350 / 0.30 = 4500 nettó → ×1,05 = 4725 bruttó
+        XCTAssertEqual(e[2].roundedValue, Decimal(4500))
+        XCTAssertEqual(e[3].roundedValue, Decimal(4725))
+    }
+
+    func testInventorySumAndDailyClose() {
+        let inv = DecimalEngine.evaluate(sheet: SheetTemplate.inventory.makeSheet(currency: .HUF, vatRate: 27, language: .hu))
+        // 8000 + 7020 + 23340 + 23600 = 61960
+        XCTAssertEqual(inv.last?.roundedValue, Decimal(61960))
+        let close = DecimalEngine.evaluate(sheet: SheetTemplate.dailyClose.makeSheet(currency: .HUF, vatRate: 5, language: .hu))
+        // (186400-30000) + 412900 + 58000 = 627300
+        XCTAssertEqual(close[5].roundedValue, Decimal(627300))
+    }
+
+    func testQuickEntryParsing() {
+        XCTAssertEqual(QuickEntry.parse("liszt 12x450")?.label, "liszt")
+        XCTAssertEqual(QuickEntry.parse("liszt 12x450")?.formula, "12 * 450")
+        XCTAssertEqual(QuickEntry.parse("Olívaolaj 1l 6 × 3890")?.label, "Olívaolaj 1l")
+        XCTAssertEqual(QuickEntry.parse("Olívaolaj 1l 6 × 3890")?.formula, "6 * 3890")
+        XCTAssertEqual(QuickEntry.parse("2500+800")?.label, "")
+        XCTAssertNil(QuickEntry.parse("csak szöveg"))
+    }
+}

@@ -58,6 +58,31 @@ struct SettingsSheetView: View {
                     .buttonStyle(PressStyle())
                 }
 
+                section(vm.language == .hu ? "Billentyűparancsok" : "Keyboard shortcuts") {
+                    VStack(spacing: 0) {
+                        ForEach(Array(shortcuts.enumerated()), id: \.offset) { idx, row in
+                            HStack {
+                                Text(row.1)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(p.inkSecondary)
+                                Spacer()
+                                Text(row.0)
+                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(p.ink)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(p.surfaceElevated, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            }
+                            .padding(.vertical, 7)
+                            if idx < shortcuts.count - 1 { Divider().overlay(p.border) }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+                }
+
                 section(vm.l10n.fxECBRef) {
                     VStack(alignment: .leading, spacing: 10) {
                         Button {
@@ -98,6 +123,23 @@ struct SettingsSheetView: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 640)
         #endif
+    }
+
+    private var shortcuts: [(String, String)] {
+        let hu = vm.language == .hu
+        return [
+            ("0–9  + − × ÷ %", hu ? "Számok, műveletek (x és : is jó)" : "Digits, operators (x and : work too)"),
+            ("↩  =", hu ? "Sor rögzítése" : "Commit row"),
+            ("⌫", hu ? "Utolsó karakter törlése" : "Delete last character"),
+            ("⌘⌫", hu ? "Aktuális sor törlése" : "Clear current row"),
+            ("⌦  esc", hu ? "Minden törlése / szerkesztés vége" : "Clear all / stop editing"),
+            ("↑ ↓", hu ? "Sorok léptetése, szerkesztése" : "Step through rows"),
+            ("⌘C  ⌘V", hu ? "Eredmény másolása / szám beillesztése" : "Copy result / paste number"),
+            ("⌘Z  ⇧⌘Z", hu ? "Vissza / újra" : "Undo / redo"),
+            ("⌘1 ⌘2 ⌘3", hu ? "Számológép / Árfolyam / Lapok" : "Calculator / FX / Sheets"),
+            ("⌘L", hu ? "Gyors lista be/ki" : "Toggle quick list"),
+            ("⌘N", hu ? "Új üres lap" : "New blank sheet"),
+        ]
     }
 
     private func header(_ p: ThemePalette) -> some View {

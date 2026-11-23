@@ -6,6 +6,7 @@ struct SheetsView: View {
     @State private var searchQuery: String = ""
     @State private var sheetToDuplicate: CalcSheet?
     @State private var duplicateName: String = ""
+    @State private var category: TemplateCategory = .hospitality
 
     var filteredSheets: [CalcSheet] {
         let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -23,20 +24,33 @@ struct SheetsView: View {
         let p = vm.palette
 
         VStack(spacing: 12) {
-            // 3 Quick-Start Business Templates (opens directly into editable tape)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(vm.l10n.quickStart.uppercased())
-                    .font(.system(size: 10.5, weight: .bold))
-                    .tracking(0.6)
+            // Sablontár: kategória-választó + vízszintesen görgethető kártyák
+            VStack(alignment: .leading, spacing: 10) {
+                Text(vm.l10n.templateLibrary.uppercased())
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .tracking(1)
                     .foregroundStyle(p.inkMuted)
+                    .padding(.horizontal, 14)
 
-                HStack(spacing: 8) {
-                    templateButton(.blank, icon: "doc", title: vm.l10n.tplBlank)
-                    templateButton(.webshopPricing, icon: "bag", title: vm.l10n.tplWebshop)
-                    templateButton(.restaurantFoodCost, icon: "fork.knife", title: vm.l10n.tplRestaurant)
+                SlidingSegment(
+                    items: TemplateCategory.allCases.map { ($0, $0.title(vm.language)) },
+                    selection: $category,
+                    palette: p
+                )
+                .padding(.horizontal, 14)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(Array(SheetTemplate.templates(in: category).enumerated()), id: \.element.id) { idx, tpl in
+                            templateButton(tpl)
+                                .modifier(StaggeredAppear(index: idx))
+                                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.82), value: category)
                 }
             }
-            .padding(.horizontal, 14)
 
             // Search Bar
             HStack(spacing: 8) {
@@ -83,28 +97,34 @@ struct SheetsView: View {
         }
     }
 
-    private func templateButton(_ template: SheetTemplate, icon: String, title: String) -> some View {
+    private func templateButton(_ template: SheetTemplate) -> some View {
         let p = vm.palette
         return Button {
             vm.createSheet(from: template)
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: template.symbol)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(p.accent)
-                Text(title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 34, height: 34)
+                    .background(p.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Spacer(minLength: 0)
+                Text(template.title(vm.language))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(p.ink)
-                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                Text(template.subtitle(vm.language))
+                    .font(.system(size: 11))
+                    .foregroundStyle(p.inkSecondary)
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 70)
-            .padding(.horizontal, 6)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+            .frame(width: 150, height: 128, alignment: .leading)
+            .padding(12)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(p.border, lineWidth: 1))
         }
-        .buttonStyle(PressStyle(scale: 0.94))
+        .buttonStyle(PressStyle(scale: 0.95))
     }
 
     private func sheetCard(_ sheet: CalcSheet) -> some View {

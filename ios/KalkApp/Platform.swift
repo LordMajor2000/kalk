@@ -39,6 +39,16 @@ enum Haptics {
 
 @MainActor
 enum Pasteboard {
+    static func read() -> String? {
+        #if os(iOS)
+        return UIPasteboard.general.string
+        #elseif os(macOS)
+        return NSPasteboard.general.string(forType: .string)
+        #else
+        return nil
+        #endif
+    }
+
     static func copy(_ text: String) {
         #if os(iOS)
         UIPasteboard.general.string = text

@@ -124,6 +124,40 @@ final class AppViewModel {
         }
     }
 
+    /// Nyilakkal léptetés a szalag sorai között (Mac/hardveres billentyűzet).
+    func moveSelection(by delta: Int) {
+        let lines = activeSheet.lines
+        guard !lines.isEmpty else { return }
+        let current = editingLineID.flatMap { id in lines.firstIndex(where: { $0.id == id }) }
+        let next: Int
+        if let current { next = current + delta } else { next = delta < 0 ? lines.count - 1 : 0 }
+        if next < 0 { return }
+        if next >= lines.count { editingLineID = nil; return }
+        Haptics.light()
+        editingLineID = lines[next].id
+    }
+
+    /// Beillesztés: a vágólapról csak a számolható részt veszi át (szám, műveleti jel, zárójel).
+    func pasteIntoFormula() {
+        guard let raw = Pasteboard.read() else { return }
+        let allowed = Set("0123456789.,+-*/()% ")
+        let cleaned = raw
+            .replacingOccurrences(of: "×", with: "*")
+            .replacingOccurrences(of: "÷", with: "/")
+            .replacingOccurrences(of: "−", with: "-")
+            .replacingOccurrences(of: "\u{202F}", with: "")
+            .replacingOccurrences(of: "\u{00A0}", with: "")
+            .filter { allowed.contains($0) }
+            .trimmingCharacters(in: .whitespaces)
+        guard !cleaned.isEmpty else { return }
+        setCurrentFormula(currentFormula + cleaned)
+    }
+
+    /// A teljes aktuális sor törlése (⌘⌫).
+    func clearFormulaOnly() {
+        setCurrentFormula("")
+    }
+
     func updateSheetTitle(_ title: String) {
         var sheet = activeSheet
         sheet.title = title.isEmpty ? l10n.tplBlank : title
@@ -287,6 +321,40 @@ final class AppViewModel {
         draftFormat = nil
     }
 
+    /// Gyors lista: „liszt 12x450” → új sor címkével és képlettel. true, ha sikerült.
+    @discardableResult
+    func quickAdd(_ text: String) -> Bool {
+        guard let parsed = QuickEntry.parse(text) else { return false }
+        Haptics.medium()
+        undoStack.recordSnapshot(activeSheet.lines)
+        var sheet = activeSheet
+        sheet.lines.append(TapeLine(label: parsed.label, formula: parsed.formula, format: .currency(sheet.baseCurrency)))
+        activeSheet = sheet
+        editingLineID = nil
+        return true
+    }
+
+    /// A lap összes sorának élő végösszege az alapdevizában (gyors lista lábléc).
+    var sheetRunningTotal: Decimal? {
+        let sheet = activeSheet
+        guard !sheet.lines.isEmpty else { return nil }
+        // Csak az alaptételek: összesítő (sum/prev) és más sorra hivatkozó sorok nélkül — különben duplán számolna.
+        let keywords = ["sum", "osszesen", "összesen", "prev", "elozo", "előző"]
+        let leaves = sheet.lines.filter { line in
+            let f = line.formula.lowercased()
+            guard !f.contains("@{") else { return false }
+            guard line.format.currencyCode != nil else { return false }
+            return !keywords.contains { f.contains($0) }
+        }
+        guard !leaves.isEmpty else { return nil }
+        var probe = sheet
+        probe.lines = leaves
+        probe.lines.append(TapeLine(formula: "sum", format: .currency(sheet.baseCurrency)))
+        return DecimalEngine.evaluate(sheet: probe, rates: rateTable).last?.roundedValue
+    }
+
+    var quickListMode = false
+
     func deleteLine(_ id: UUID) {
         Haptics.medium()
         undoStack.recordSnapshot(activeSheet.lines)
@@ -318,12 +386,7 @@ final class AppViewModel {
 
     func createSheet(from template: SheetTemplate) {
         Haptics.success()
-        let vat: Decimal = {
-            if template == .restaurantFoodCost && activeSheet.baseCurrency == .HUF {
-                return 5
-            }
-            return activeSheet.vatRate
-        }()
+        let vat = template.suggestedVAT(currency: activeSheet.baseCurrency, fallback: activeSheet.vatRate)
         let newSheet = template.makeSheet(
             currency: activeSheet.baseCurrency,
             vatRate: vat,
