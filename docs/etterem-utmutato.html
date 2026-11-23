@@ -1,0 +1,272 @@
+<title>KALK éttermi kisokos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500;600&display=swap">
+<style>
+  /* Elrendezés: keskeny olvasó-oszlop; minden lépés = szöveg + az app képernyője mellette (mobilon alatta). */
+  :root {
+    --bg: #F4F4F2;
+    --paper: #FFFFFF;
+    --ink: #17171A;
+    --ink-2: #55555C;
+    --ink-3: #8A8A92;
+    --line: #E3E3E0;
+    --accent: #E8470F;
+    --accent-soft: #FCE9E1;
+    --note: #FFF6E5;
+    --note-line: #F1D9A8;
+    --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111113; --paper: #1A1A1D; --ink: #F2F2F0; --ink-2: #B4B4BA; --ink-3: #7C7C84;
+      --line: #2A2A2F; --accent: #FF6A33; --accent-soft: #2B1810; --note: #221D12; --note-line: #4A3B1E;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111113; --paper: #1A1A1D; --ink: #F2F2F0; --ink-2: #B4B4BA; --ink-3: #7C7C84;
+    --line: #2A2A2F; --accent: #FF6A33; --accent-soft: #2B1810; --note: #221D12; --note-line: #4A3B1E;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16.5px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding-block: 48px 72px; display: grid; gap: 28px; }
+
+  header.top { display: grid; gap: 14px; padding-bottom: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 34px; height: 34px; border-radius: 9px; }
+  .brand span { font-family: var(--font-mono); font-weight: 600; letter-spacing: .14em; font-size: 13px; color: var(--ink-2); }
+  h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.05; letter-spacing: -0.035em; margin: 0; font-weight: 800; text-wrap: balance; }
+  .lead { font-size: 19px; color: var(--ink-2); max-width: 60ch; margin: 0; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; padding: 0; list-style: none; }
+  .toc a { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line);
+           color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; }
+  .toc a:hover, .toc a:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+
+  section.step {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 32px;
+    align-items: start;
+    scroll-margin-top: 16px;
+  }
+  section.step.flip { grid-template-columns: 250px minmax(0, 1fr); }
+  section.step.flip .shot { order: -1; }
+  .kicker { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+  h2 { font-size: 27px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 12px; text-wrap: balance; }
+  p { margin: 0 0 12px; max-width: 62ch; }
+  ol, ul { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+  li::marker { color: var(--accent); font-weight: 700; }
+  b, strong { font-weight: 650; }
+  .ui { font-family: var(--font-mono); font-size: .88em; font-weight: 600; background: var(--accent-soft); color: var(--accent);
+        padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .example { font-family: var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+             padding: 10px 14px; display: grid; gap: 2px; font-size: 15px; margin: 4px 0 12px; }
+  .tip { background: var(--note); border: 1px solid var(--note-line); border-radius: 14px; padding: 12px 16px; font-size: 15px; margin-top: 6px; }
+  .tip b { color: var(--ink); }
+
+  .shot { margin: 0; display: grid; gap: 8px; justify-items: center; }
+  .shot img { width: 100%; max-width: 250px; height: auto; border-radius: 26px; border: 1px solid var(--line);
+              box-shadow: 0 18px 40px rgba(20, 20, 30, .12); background: var(--bg); }
+  .shot figcaption { font-size: 13px; color: var(--ink-3); text-align: center; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .routine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .routine div { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .routine .when { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+  .routine p { margin: 6px 0 0; font-size: 15px; color: var(--ink-2); }
+  h2.plain { margin-top: 12px; }
+  footer { font-size: 14px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 18px; }
+
+  @media (max-width: 760px) {
+    section.step, section.step.flip { grid-template-columns: minmax(0, 1fr); padding: 20px; gap: 20px; }
+    section.step.flip .shot { order: 0; }
+    .routine { grid-template-columns: minmax(0, 1fr); }
+    .shot img { max-width: 260px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .toc a { transition: border-color .2s, color .2s; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#121110"/><rect x="21.5" y="32.7" width="50" height="11.8" rx="5.9" fill="#F5F1EA"/><rect x="28.5" y="55.5" width="50" height="11.8" rx="5.9" fill="#FF5A1F"/></svg>
+      <span>KALK</span>
+    </div>
+    <h1>Éttermi kisokos</h1>
+    <p class="lead">Így használd a KALK-ot az étterem mindennapjaiban: pultnál, árazásnál, napzáráskor és leltárnál. Öt perc végigolvasni, utána már csak a napi rutin kell.</p>
+    <ul class="toc" aria-label="Tartalom">
+      <li><a href="#beallitas">Beállítás</a></li>
+      <li><a href="#szamol">Pult</a></li>
+      <li><a href="#etlapar">Étlapár</a></li>
+      <li><a href="#napzaras">Napzárás</a></li>
+      <li><a href="#leltar">Leltár</a></li>
+      <li><a href="#arfolyam">Euró</a></li>
+      <li><a href="#lapok">Lapok</a></li>
+      <li><a href="#rutin">Napi rutin</a></li>
+    </ul>
+  </header>
+
+  <section class="step" id="beallitas">
+    <div>
+      <p class="kicker">Egyszer, az elején</p>
+      <h2>Állítsd be az 5%-os ÁFA-t</h2>
+      <p>Koppints jobb fent a <span class="ui">fogaskerékre</span>.</p>
+      <ol>
+        <li><b>Megjelenés:</b> válaszd a <b>Papír</b> témát. Pult mögött, erős fényben ez a legjobban olvasható.</li>
+        <li><b>Alapértelmezett ÁFA:</b> koppints az <span class="ui">5%</span>-ra. Ezzel indul minden új lap, és ezzel számol a pult-számológép ÁFA-gombja is.</li>
+      </ol>
+      <div class="tip"><b>Mikor nem 5%?</b> Helyben fogyasztott étel és alkoholmentes ital 5%. Alkoholos italnál, elvitelnél vagy bolti eladásnál más kulcs lehet: ezt kérdezd meg a könyvelőtől. Egy lapon belül a felső <span class="ui">ÁFA 5%</span> gombbal bármikor átállíthatod.</div>
+    </div>
+    <figure class="shot">
+      <img src="kepek/01-beallitasok.jpg" alt="KALK beállítások: hat téma, kiválasztva a Papír; alul Alapértelmezett ÁFA, kiválasztva az 5%" width="586" height="1254" loading="lazy">
+      <figcaption>Papír téma, 5% ÁFA</figcaption>
+    </figure>
+  </section>
+
+  <section class="step flip" id="szamol">
+    <div>
+      <p class="kicker">Pultnál</p>
+      <h2>Számol: a sima számológép</h2>
+      <p>Ez nyílik meg elsőként. Nagy számok, nagy gombok, nincs semmi felesleges.</p>
+      <ul>
+        <li>Gépelés közben már látod az eredményt.</li>
+        <li><span class="ui">+ ÁFA</span> és <span class="ui">− ÁFA</span>: egy koppintással bruttósít vagy nettósít a beállított kulccsal.</li>
+        <li><b>Előzmény:</b> a korábbi számítások fent megmaradnak, akkor is, ha bezárod az appot. Koppints bármelyikre, és az eredménye visszakerül a kijelzőre.</li>
+        <li>A nagy számra koppintva kimásolod, a jobb oldali kis ikonnal a szalagra mented.</li>
+      </ul>
+      <div class="example"><span>4 × 2 590 = 10 360</span><span>12 × 630 = 7 560</span><span>7 560 + 5% ÁFA = 7 938</span></div>
+    </div>
+    <figure class="shot">
+      <img src="kepek/02-szamol.jpg" alt="KALK Számol nézet: fent az előzmény három sora, középen nagy 7 938, alatta ÁFA-gombok és billentyűzet" width="586" height="1254" loading="lazy">
+      <figcaption>Előzmény fent, eredmény nagyban</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="etlapar">
+    <div>
+      <p class="kicker">Árazás</p>
+      <h2>Mennyibe kerüljön egy étel?</h2>
+      <p><span class="ui">Lapok</span> → <span class="ui">Új lap</span> → <b>Étlapár-tervező</b></p>
+      <ol>
+        <li><b>Alapanyag / adag:</b> mennyibe kerül egy adag alapanyaga (pl. <span class="num">1 350 Ft</span>).</li>
+        <li><b>Cél alapanyag-arány:</b> az étlapár hány százaléka mehet el alapanyagra. Sok helyen 25–35%.</li>
+        <li>Kész is: narancssárgával látod a <b>javasolt bruttó étlapárat</b>, alul pedig, hogy a <b>mostani</b> árnál mekkora az arány.</li>
+      </ol>
+      <p>Bármelyik sorra koppintva átírhatod a számot, és a többi sor magától újraszámolódik.</p>
+      <div class="tip"><b>Tipp:</b> a Lapok között a lap melletti <span class="ui">⋯</span> → <b>Duplikálás</b>. Így egymás mellett látod a „mostani” és az „áremelés utáni” változatot.</div>
+    </div>
+    <figure class="shot">
+      <img src="kepek/03-etlapar.jpg" alt="Étlapár-tervező lap: alapanyag 1 350 Ft, cél 30%, javasolt bruttó étlapár 4 725 Ft narancsszínnel, jelenlegi arány 31,6%" width="586" height="1254" loading="lazy">
+      <figcaption>Javasolt ár: 4 725 Ft</figcaption>
+    </figure>
+  </section>
+
+  <section class="step flip" id="napzaras">
+    <div>
+      <p class="kicker">Este, zárás után</p>
+      <h2>Napi kasszazárás egy perc alatt</h2>
+      <p><span class="ui">Lapok</span> → <span class="ui">Új lap</span> → <b>Napi kasszazárás</b>, aztán írd át a sorokat:</p>
+      <ul>
+        <li><b>Készpénz a kasszában:</b> amit megszámoltál</li>
+        <li><b>Nyitó váltópénz:</b> amivel reggel kezdtél</li>
+        <li><b>Bankkártya</b> és <b>SZÉP-kártya:</b> a terminálok napi összesítője</li>
+      </ul>
+      <p>Az app kiszámolja a <b>napi bruttó</b> és <b>nettó forgalmat</b>, és a kártyás arányt. A nagy szám mindig a lap fő eredményét mutatja.</p>
+      <div class="tip"><b>Küldés a könyvelőnek:</b> a lap tetején a <span class="ui">⋯</span> → <b>Táblázat (CSV, Excel)</b>. Excelben közvetlenül megnyílik.</div>
+    </div>
+    <figure class="shot">
+      <img src="kepek/04-kasszazaras.jpg" alt="Napi kasszazárás lap: készpénzes forgalom, bankkártya, SZÉP-kártya, napi bruttó forgalom 627 300 Ft, nagyban 597 429 Ft nettó" width="586" height="1254" loading="lazy">
+      <figcaption>Bruttó 627 300 Ft, nettó 597 429 Ft</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="leltar">
+    <div>
+      <p class="kicker">Leltár, bevásárlás</p>
+      <h2>Gyors lista: egy sor, egy tétel</h2>
+      <ol>
+        <li><span class="ui">Lapok</span> → <span class="ui">Összes sablon</span> → <b>Leltár / készlet</b> (vagy egy üres lap).</li>
+        <li>A lap neve mellett kapcsold be a <b>lista ikont</b>.</li>
+        <li>Írd be a nevet, utána a mennyiség × egységárat, majd nyomj Entert.</li>
+      </ol>
+      <div class="example"><span>Paradicsom 6x890</span><span>Parmezán 2x6490</span><span>Olívaolaj 1l 6x3890</span></div>
+      <p>Alul nagyban látod a teljes készletértéket. Az új tételek automatikusan az összesítő sor fölé kerülnek, így beleszámítanak.</p>
+      <div class="pair" aria-hidden="false">
+        <figure class="shot">
+          <img src="kepek/05-sablontar.jpg" alt="Sablontár: Vendéglátás kategória kártyái, köztük Leltár / készlet" width="586" height="1254" loading="lazy">
+          <figcaption>Sablontár</figcaption>
+        </figure>
+      </div>
+    </div>
+    <figure class="shot">
+      <img src="kepek/06-gyors-lista.jpg" alt="Leltár lap gyors lista módban: tételek, alul ÖSSZESEN 67 300 Ft és a beviteli mező" width="586" height="1254" loading="lazy">
+      <figcaption>Gyors lista, alul az összeg</figcaption>
+    </figure>
+  </section>
+
+  <section class="step flip" id="arfolyam">
+    <div>
+      <p class="kicker">Ha euróban fizetsz</p>
+      <h2>Árfolyam: mennyi lesz belőle forintban?</h2>
+      <ol>
+        <li>Felül írd be az összeget (pl. <span class="num">1000 EUR</span>).</li>
+        <li>Válaszd ki, mivel fizetsz: <span class="ui">Revolut</span>, <span class="ui">EKB</span>, <span class="ui">Bank</span> vagy <span class="ui">Saját</span>.</li>
+        <li>Revolutnál a csomagot is (Standard / Plus / Premium+). Az app az <b>élő Revolut-árfolyammal</b> számol, és kiírja, hogy hétköznap van-e (nincs díj) vagy hétvége (felár).</li>
+      </ol>
+      <p>Az <b>„Ennyit kapsz”</b> a lényeg. Alatta látod a díjat és a valós árfolyamot.</p>
+      <div class="tip"><b>Rögzítés:</b> a <b>Beszúrás a szalagra</b> gomb az aznapi árfolyammal lefagyasztva menti a tételt, így később sem változik.</div>
+    </div>
+    <figure class="shot">
+      <img src="kepek/07-arfolyam.jpg" alt="Árfolyam nézet: 1000 EUR, Ennyit kapsz 370 678 Ft, díj 0,65 euró, Revolut Standard, hétköznap, Revolut élő árfolyam" width="586" height="1254" loading="lazy">
+      <figcaption>Revolut élő árfolyam</figcaption>
+    </figure>
+  </section>
+
+  <section class="step" id="lapok">
+    <div>
+      <p class="kicker">Minden egy helyen</p>
+      <h2>Lapok: a mentett számításaid</h2>
+      <p>Minden lap automatikusan mentődik. Itt látod őket időrendben (Ma, Ezen a héten, Korábban), mindegyiknél a fő eredménnyel.</p>
+      <ul>
+        <li>Koppints egy lapra, és megnyílik a <b>Szalag</b> fülön.</li>
+        <li>A <span class="ui">⋯</span> alatt: duplikálás, Excel-export, megosztás szövegként, törlés.</li>
+        <li>Felül a keresővel név, sor vagy akár szám alapján is megtalálod a lapot.</li>
+        <li>A Szalag fülön a lap nevére koppintva gyorsan válthatsz a legutóbbi lapok között.</li>
+      </ul>
+    </div>
+    <figure class="shot">
+      <img src="kepek/08-lapok.jpg" alt="Lapok nézet: kereső, Új lap sor kiemelt Üres lap kártyával, alatta a mai lapok listája az eredményekkel" width="586" height="1254" loading="lazy">
+      <figcaption>Lapok időrendben</figcaption>
+    </figure>
+  </section>
+
+  <h2 class="plain" id="rutin">Napi rutin</h2>
+  <div class="routine">
+    <div><span class="when">Reggel</span><p>Ha aznap euróban fizetsz beszállítónak: Árfolyam fül, Revolut, és beszúrás a szalagra.</p></div>
+    <div><span class="when">Napközben</span><p>Számol fül a pultnál. Az előzmény megmarad, a fontos számot egy koppintással a szalagra teszed.</p></div>
+    <div><span class="when">Este</span><p>Napi kasszazárás, aztán <span class="ui">⋯</span> → Táblázat (CSV), és mehet a könyvelőnek.</p></div>
+  </div>
+
+  <footer>
+    A díjak és az ÁFA-kulcsok tájékoztató jellegűek. A Revolut díjai a revolut.com magyar díjoldalairól származnak (2026. november); a pontos összeget váltás előtt a Revolut-app mutatja. Az ÁFA-kulcsot a könyvelővel egyeztesd.
+  </footer>
+</div>
