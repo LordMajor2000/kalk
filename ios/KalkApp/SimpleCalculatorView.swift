@@ -7,6 +7,17 @@ struct SimpleCalculatorView: View {
     @State private var flashKey: String?
     @State private var popTick = 0
     @State private var copyTick = 0
+    @State private var historyOpen = false
+    @State private var pullOffset: CGFloat = 0
+
+    /// 0.0 = párás / rejtett, 1.0 = kristálytiszta nyitott előzmény
+    private var revealProgress: CGFloat {
+        if historyOpen {
+            return min(1, max(0, 1 + pullOffset / 95))
+        } else {
+            return min(1, max(0, pullOffset / 95))
+        }
+    }
 
     private var decimalSymbol: String { vm.language == .hu ? "," : "." }
 
@@ -39,12 +50,13 @@ struct SimpleCalculatorView: View {
             let keyW = min((geo.size.width - 32 - spacing * 3) / 4, 96)
             let keyH = min(keyW * 0.86, (geo.size.height * 0.62 - spacing * 4) / 5)
 
-            VStack(spacing: 0) {
-                // Előzmény: az eddigi számítások, koppintásra újra a kijelzőn
-                historyList(p)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ZStack(alignment: .top) {
+                VStack(spacing: 0) {
+                    // Párás előzmény-ablak: nyugalmi állapotban lágy köd mögött, húzásra/koppintásra kitisztul
+                    mistyHistoryPeek(p)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // Kijelző
+                    // Kijelző
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(exprText.isEmpty ? " " : exprText)
                         .font(.system(size: 24, weight: .medium, design: .monospaced))
@@ -129,79 +141,242 @@ struct SimpleCalculatorView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 16)
+                }
+
+                // Kitisztult, párás üveg előzmény-fiók (húzásra / koppintásra nyílik le)
+                if historyOpen && !vm.simpleLog.isEmpty {
+                    Color.black.opacity(0.28 * revealProgress)
+                        .ignoresSafeArea()
+                        .onTapGesture { closeHistory() }
+                        .transition(.opacity)
+
+                    expandedHistoryDrawer(p, maxHeight: geo.size.height * 0.62)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 4)
+                        .offset(y: min(0, pullOffset * 0.45))
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .zIndex(2)
+                }
             }
         }
         .kalkKeyboard { handleKey($0) }
     }
 
+    private func openHistory() {
+        guard !vm.simpleLog.isEmpty else { return }
+        Haptics.light()
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
+            historyOpen = true
+            pullOffset = 0
+        }
+    }
+
+    private func closeHistory() {
+        Haptics.light()
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.88)) {
+            historyOpen = false
+            pullOffset = 0
+        }
+    }
+
+    /// Nyugalmi állapot: a legutóbbi tételek finom párás elmosás mögött lebegnek,
+    /// ujjal lehúzva a pára valós időben felszáll és kinyílik a teljes lista.
     @ViewBuilder
-    private func historyList(_ p: ThemePalette) -> some View {
-        let items = Array(vm.simpleLog.suffix(60))
+    private func mistyHistoryPeek(_ p: ThemePalette) -> some View {
+        let items = Array(vm.simpleLog.suffix(4))
         if items.isEmpty {
             Spacer(minLength: 8)
         } else {
-            VStack(spacing: 0) {
-                HStack {
-                    Text(vm.language == .hu ? "ELŐZMÉNY" : "HISTORY")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .tracking(1)
-                        .foregroundStyle(p.inkMuted)
-                    Spacer()
-                    Menu {
-                        Button(role: .destructive) { withAnimation { vm.clearSimpleLog() } } label: {
-                            Label(vm.language == .hu ? "Előzmény törlése" : "Clear history", systemImage: "trash")
+            let blurRadius = max(0, 7.5 * (1 - revealProgress))
+            let mistOpacity = 0.28 + 0.72 * revealProgress
+
+            ZStack(alignment: .bottom) {
+                // Elmosott, lebegő háttér-előzmény (sejtelmes mélység, nulla zaj)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Spacer(minLength: 0)
+                    ForEach(items) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Spacer(minLength: 0)
+                            Text(item.expression.replacingOccurrences(of: ".", with: decimalSymbol) + " =")
+                                .font(.system(size: 13, design: .monospaced))
+                                .foregroundStyle(p.inkMuted)
+                                .lineLimit(1)
+                            Text(pretty(Decimal(string: item.result) ?? 0))
+                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(p.inkSecondary)
+                                .lineLimit(1)
                         }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(p.inkMuted)
-                            .frame(width: 26, height: 20)
                     }
-                    .menuIndicator(.hidden)
                 }
                 .padding(.horizontal, 22)
-                .padding(.top, 6)
+                .padding(.bottom, 26)
+                .blur(radius: blurRadius)
+                .opacity(mistOpacity)
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: .black.opacity(0.65), location: 0.45),
+                            .init(color: .black, location: 1.0),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
 
-                ScrollView {
-                    LazyVStack(alignment: .trailing, spacing: 2) {
-                        ForEach(items) { item in
-                            Button { vm.reuseSimple(item) } label: {
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Spacer(minLength: 0)
-                                    Text(item.expression.replacingOccurrences(of: ".", with: decimalSymbol) + " =")
-                                        .font(.system(size: 14, design: .monospaced))
-                                        .foregroundStyle(p.inkMuted)
-                                        .lineLimit(1)
-                                        .truncationMode(.head)
-                                    Text(pretty(Decimal(string: item.result) ?? 0))
-                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
-                                        .monospacedDigit()
-                                        .foregroundStyle(p.inkSecondary)
-                                        .lineLimit(1)
-                                }
-                                .padding(.vertical, 5)
-                                .padding(.horizontal, 22)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PressStyle(scale: 0.98))
-                            .contextMenu {
-                                Button { vm.copyToClipboard(pretty(Decimal(string: item.result) ?? 0)) } label: {
-                                    Label(vm.l10n.copy, systemImage: "doc.on.doc")
-                                }
-                            }
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                // Diszkrét, tapintható üveg-fül (koppintásra vagy lehúzásra felszáll a pára)
+                Button { openHistory() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("\(vm.simpleLog.count)")
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        Capsule()
+                            .fill(p.inkMuted.opacity(0.45))
+                            .frame(width: 22, height: 3)
+                    }
+                    .foregroundStyle(p.inkMuted)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 5)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().stroke(p.border, lineWidth: 1))
+                }
+                .buttonStyle(PressStyle(scale: 0.94))
+                .padding(.bottom, 4)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 8)
+                    .onChanged { value in
+                        if value.translation.height > 0 {
+                            pullOffset = value.translation.height
                         }
                     }
-                    .animation(.spring(response: 0.4, dampingFraction: 0.85), value: items.map(\.id))
-                }
-                .defaultScrollAnchor(.bottom)
-                .scrollIndicators(.hidden)
-                .mask(
-                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25), .init(color: .black, location: 1)],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-            }
+                    .onEnded { value in
+                        if value.translation.height > 48 {
+                            openHistory()
+                        } else {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                                pullOffset = 0
+                            }
+                        }
+                    }
+            )
         }
+    }
+
+    /// Kitisztult, párás üveg (frosted glass) előzmény-fiók.
+    private func expandedHistoryDrawer(_ p: ThemePalette, maxHeight: CGFloat) -> some View {
+        let items = Array(vm.simpleLog.suffix(60))
+        return VStack(spacing: 0) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(p.accent)
+                    Text(vm.language == .hu ? "ELŐZMÉNY" : "HISTORY")
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .tracking(1)
+                        .foregroundStyle(p.inkSecondary)
+                }
+                Spacer()
+                Menu {
+                    Button(role: .destructive) {
+                        withAnimation {
+                            vm.clearSimpleLog()
+                            historyOpen = false
+                        }
+                    } label: {
+                        Label(vm.language == .hu ? "Előzmény törlése" : "Clear history", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(p.inkMuted)
+                        .frame(width: 28, height: 24)
+                }
+                .menuIndicator(.hidden)
+
+                Button { closeHistory() } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(p.inkSecondary)
+                        .frame(width: 28, height: 24)
+                        .background(p.surfaceElevated, in: Circle())
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+
+            ScrollView {
+                LazyVStack(alignment: .trailing, spacing: 2) {
+                    ForEach(items) { item in
+                        Button {
+                            vm.reuseSimple(item)
+                            closeHistory()
+                        } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Spacer(minLength: 0)
+                                Text(item.expression.replacingOccurrences(of: ".", with: decimalSymbol) + " =")
+                                    .font(.system(size: 14, design: .monospaced))
+                                    .foregroundStyle(p.inkMuted)
+                                    .lineLimit(1)
+                                    .truncationMode(.head)
+                                Text(pretty(Decimal(string: item.result) ?? 0))
+                                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(p.ink)
+                                    .lineLimit(1)
+                            }
+                            .padding(.vertical, 7)
+                            .padding(.horizontal, 16)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle(scale: 0.98))
+                        .contextMenu {
+                            Button { vm.copyToClipboard(pretty(Decimal(string: item.result) ?? 0)) } label: {
+                                Label(vm.l10n.copy, systemImage: "doc.on.doc")
+                            }
+                        }
+                    }
+                }
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollIndicators(.hidden)
+
+            // Alsó húzóka (felfelé húzva bezár)
+            Capsule()
+                .fill(p.inkMuted.opacity(0.4))
+                .frame(width: 36, height: 4)
+                .padding(.vertical, 9)
+        }
+        .frame(maxHeight: maxHeight)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(p.borderStrong, lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.28), radius: 22, y: 12)
+        .gesture(
+            DragGesture(minimumDistance: 10)
+                .onChanged { value in
+                    if value.translation.height < 0 {
+                        pullOffset = value.translation.height
+                    }
+                }
+                .onEnded { value in
+                    if value.translation.height < -44 {
+                        closeHistory()
+                    } else {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            pullOffset = 0
+                        }
+                    }
+                }
+        )
     }
 
     private func smallAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
