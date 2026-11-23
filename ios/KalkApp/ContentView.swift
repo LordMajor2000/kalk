@@ -12,42 +12,55 @@ struct ContentView: View {
             p.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Top Mode Switcher Bar: Számológép · Árfolyam · Lapok + Settings
+                // Felső sor: logó + nézet neve nagyban · ikonos nézetváltó · beállítás
                 HStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        KalkMark(top: p.ink, bottom: p.accent)
+                            .frame(width: 26, height: 26)
+                        ZStack(alignment: .leading) {
+                            Text(title(for: vm.mode))
+                                .font(.system(size: 21, weight: .bold))
+                                .tracking(-0.4)
+                                .foregroundStyle(p.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .id(vm.mode)
+                                .transition(.push(from: vm.modeDirection > 0 ? .trailing : .leading).combined(with: .opacity))
+                        }
+                        .clipped()
+                    }
+                    .layoutPriority(1)
+
+                    Spacer(minLength: 4)
+
                     HStack(spacing: 2) {
-                        modeButton(.simple, title: vm.l10n.tabSimple)
-                        modeButton(.calculator, title: vm.l10n.tabCalculator)
-                        modeButton(.fx, title: vm.l10n.tabFX)
-                        modeButton(.sheets, title: vm.l10n.tabSheets, badge: vm.sheets.count)
+                        ForEach(AppMode.allCases) { m in
+                            modeButton(m)
+                        }
                     }
                     .padding(3)
-                    .background(p.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(p.border, lineWidth: 1)
-                    )
+                    .background(p.surface, in: Capsule())
+                    .overlay(Capsule().stroke(p.border, lineWidth: 1))
 
                     Button {
                         Haptics.light()
-                        withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { gearTurn += 90 }
+                        withAnimation(.spring(response: 0.55, dampingFraction: 0.6)) { gearTurn += 120 }
                         vm.showSettings = true
                     } label: {
-                        Image(systemName: "slider.horizontal.3")
-                            .rotationEffect(.degrees(gearTurn))
-                            .font(.system(size: 15, weight: .semibold))
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 17, weight: .medium))
                             .foregroundStyle(p.inkSecondary)
-                            .frame(width: 38, height: 38)
-                            .background(p.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .stroke(p.border, lineWidth: 1)
-                            )
+                            .rotationEffect(.degrees(gearTurn))
+                            .frame(width: 30, height: 34)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(PressStyle(scale: 0.88))
                     .accessibilityLabel(vm.l10n.settingsTitle)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 6)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
 
                 // Active Mode View
                 Group {
@@ -94,57 +107,65 @@ struct ContentView: View {
         }
     }
 
-    private func modeButton(_ target: AppMode, title: String, badge: Int? = nil) -> some View {
+    private func title(for m: AppMode) -> String {
+        switch m {
+        case .simple: return vm.l10n.tabSimple
+        case .calculator: return vm.l10n.tabCalculator
+        case .fx: return vm.l10n.tabFX
+        case .sheets: return vm.l10n.tabSheets
+        }
+    }
+
+    private func symbol(for m: AppMode) -> String {
+        switch m {
+        case .simple: return "plus.forwardslash.minus"
+        case .calculator: return "scroll"
+        case .fx: return "arrow.left.arrow.right"
+        case .sheets: return "square.stack"
+        }
+    }
+
+    private func modeButton(_ target: AppMode) -> some View {
         let p = vm.palette
         let isActive = vm.mode == target
 
         return Button {
+            guard vm.mode != target else { return }
             Haptics.light()
             vm.mode = target
         } label: {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                if let badge {
-                    Text("\(badge)")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(isActive ? p.accentInk : p.accent)
-                        .contentTransition(.numericText(value: Double(badge)))
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(isActive ? p.accent : p.accentSoft, in: Capsule())
-                        .animation(.snappy, value: badge)
+            Image(systemName: symbol(for: target))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isActive ? p.accentInk : p.inkMuted)
+                .symbolEffect(.bounce, value: isActive)
+                .frame(width: 36, height: 30)
+                .background {
+                    if isActive {
+                        Capsule()
+                            .fill(p.accent)
+                            .shadow(color: p.accent.opacity(0.45), radius: 8, y: 2)
+                            .matchedGeometryEffect(id: "tab", in: tabNS)
+                    }
                 }
-            }
-            .foregroundStyle(isActive ? p.ink : p.inkSecondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 32)
-            .background {
-                if isActive {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(p.surfaceElevated)
-                        .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
-                        .matchedGeometryEffect(id: "tab", in: tabNS)
+                .overlay(alignment: .topTrailing) {
+                    if target == .sheets && !isActive && vm.sheets.count > 0 {
+                        Text("\(vm.sheets.count)")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundStyle(p.accentInk)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 15, minHeight: 15)
+                            .background(p.accent, in: Capsule())
+                            .offset(x: 2, y: -2)
+                            .transition(.scale.combined(with: .opacity))
+                    }
                 }
-            }
-            .overlay(alignment: .bottom) {
-                // a logó narancs sávja — fülről fülre csúszik
-                if isActive {
-                    Capsule()
-                        .fill(p.accent)
-                        .frame(width: 16, height: 3)
-                        .shadow(color: p.accent.opacity(0.6), radius: 4)
-                        .matchedGeometryEffect(id: "bar", in: tabNS)
-                        .offset(y: -2)
-                }
-            }
-            .contentShape(Rectangle())
+                .contentShape(Capsule())
         }
-        .buttonStyle(PressStyle(scale: 0.96))
+        .buttonStyle(PressStyle(scale: 0.9))
+        .accessibilityLabel(title(for: target))
+        .help(title(for: target))
     }
 }
-
 
 // MARK: - Egyedi fülváltó átmenet: irányfüggő csúszás + elmosás + enyhe mélység
 
