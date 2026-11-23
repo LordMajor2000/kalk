@@ -7,7 +7,6 @@ struct SimpleCalculatorView: View {
     @State private var flashKey: String?
     @State private var popTick = 0
     @State private var copyTick = 0
-    @FocusState private var focused: Bool
 
     private var decimalSymbol: String { vm.language == .hu ? "," : "." }
 
@@ -118,11 +117,7 @@ struct SimpleCalculatorView: View {
                 .padding(.bottom, 16)
             }
         }
-        .focusable()
-        .focused($focused)
-        .focusEffectDisabled()
-        .onAppear { focused = true }
-        .onKeyPress(phases: .down) { press in handleKey(press) }
+        .kalkKeyboard { handleKey($0) }
     }
 
     private func smallAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -192,30 +187,32 @@ struct SimpleCalculatorView: View {
         }
     }
 
-    /// Billentyűzet: számok, + − × ÷ (x és : is), % , . Enter/=, ⌫, Esc/Del, ⌘C, ⌘V.
-    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        let ch = press.characters.lowercased()
-        if press.modifiers.contains(.command) {
-            if ch == "c" { copyTick += 1; vm.copyToClipboard(bigText); return .handled }
-            if ch == "v", let raw = Pasteboard.read() {
+    /// Billentyűzet: számok, + − × ÷ (x és : is), % , . Enter/=, ⌫, Esc/Del, ⌘⌫, ⌘C, ⌘V.
+    private func handleKey(_ e: KalkKeyEvent) -> Bool {
+        if e.command {
+            switch e.key {
+            case .char("c"): copyTick += 1; vm.copyToClipboard(bigText); return true
+            case .char("v"):
+                guard let raw = Pasteboard.read() else { return true }
                 let cleaned = raw.replacingOccurrences(of: "\u{202F}", with: "").replacingOccurrences(of: " ", with: "")
                     .replacingOccurrences(of: ",", with: ".").filter { "0123456789.".contains($0) }
                 cleaned.forEach { vm.simpleTap(String($0)) }
-                return .handled
+                return true
+            case .backspace: flash("AC"); vm.simpleTap("AC"); return true
+            default: return false
             }
-            if press.key == .delete { flash("AC"); vm.simpleTap("AC"); return .handled }
-            return .ignored
         }
-        switch press.key {
-        case .return: flash("="); tap("="); return .handled
-        case .delete: vm.simpleTap("⌫"); return .handled
-        case .escape, .deleteForward: flash("AC"); vm.simpleTap("AC"); return .handled
-        default: break
+        switch e.key {
+        case .returnKey: flash("="); tap("="); return true
+        case .backspace: vm.simpleTap("⌫"); return true
+        case .escape, .forwardDelete: flash("AC"); vm.simpleTap("AC"); return true
+        case .up, .down: return false
+        case .char(let ch):
+            let map: [String: String] = ["x": "*", "*": "*", ":": "/", "/": "/", "+": "+", "-": "-", "%": "%",
+                                         ",": ".", ".": ".", "=": "=", "(": "(", ")": ")"]
+            if let k = map[ch] { flash(k); tap(k); return true }
+            if ch.count == 1, ch.first!.isNumber { flash(ch); tap(ch); return true }
+            return false
         }
-        let map: [String: String] = ["x": "*", "*": "*", ":": "/", "/": "/", "+": "+", "-": "-", "%": "%",
-                                     ",": ".", ".": ".", "=": "=", "(": "(", ")": ")"]
-        if let k = map[ch] { flash(k); tap(k); return .handled }
-        if ch.count == 1, ch.first!.isNumber { flash(ch); tap(ch); return .handled }
-        return .ignored
     }
 }

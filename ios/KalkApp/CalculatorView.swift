@@ -10,7 +10,6 @@ struct CalculatorView: View {
     @State private var flashKey: String?
     @State private var quickShake = 0
     @FocusState private var quickFocused: Bool
-    @FocusState private var padFocused: Bool
 
     var body: some View {
         let p = vm.palette
@@ -153,15 +152,9 @@ struct CalculatorView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .focusable()
-        .focused($padFocused)
-        .focusEffectDisabled()
-        .onAppear { if !vm.quickListMode { padFocused = true } }
+        .kalkKeyboard(enabled: !vm.quickListMode) { handleHardwareKey($0) }
         .onChange(of: vm.quickListMode) { _, on in
-            if on { quickFocused = true } else { padFocused = true }
-        }
-        .onKeyPress(phases: .down) { press in
-            handleHardwareKey(press)
+            if on { quickFocused = true }
         }
         .sheet(isPresented: $showVATPicker) {
             VATPickerSheet(vm: vm)
@@ -257,80 +250,74 @@ struct CalculatorView: View {
     /// Teljes billentyűzetes vezérlés (Mac, iPad/iPhone + billentyűzet).
     /// Számok és műveletek · Enter/= rögzít · ⌫ törlés · ⌘⌫ sor törlése · Del/Esc mindent töröl
     /// ↑↓ sorok léptetése · ⌘C eredmény másolása · ⌘V beillesztés · ⌘Z / ⇧⌘Z vissza/újra
-    private func handleHardwareKey(_ press: KeyPress) -> KeyPress.Result {
-        if vm.quickListMode { return .ignored }
-        let mods = press.modifiers
-        let ch = press.characters.lowercased()
+    private func handleHardwareKey(_ e: KalkKeyEvent) -> Bool {
+        if vm.quickListMode { return false }
 
-        if mods.contains(.command) {
-            switch (ch, mods.contains(.shift)) {
-            case ("z", false): vm.performUndo(); return .handled
-            case ("z", true): vm.performRedo(); return .handled
-            case ("c", _):
-                let evaluated = vm.evaluatedLines
-                if let item = vm.activeEvaluatedDraft ?? evaluated.last {
+        if e.command {
+            switch e.key {
+            case .char("z"):
+                if e.shift { vm.performRedo() } else { vm.performUndo() }
+                return true
+            case .char("c"):
+                if let item = vm.activeEvaluatedDraft ?? vm.evaluatedLines.last {
                     copyTick += 1
                     vm.copyToClipboard(Formatting.formatLineValue(item, language: vm.language))
                 }
-                return .handled
-            case ("v", _): vm.pasteIntoFormula(); return .handled
-            default: break
-            }
-            if press.key == .delete { flash("AC"); vm.clearFormulaOnly(); return .handled }
-            if ch == "e" {
+                return true
+            case .char("v"): vm.pasteIntoFormula(); return true
+            case .char("e"):
                 vm.copyToClipboard(SheetExport.text(vm.activeSheet, evaluated: vm.evaluatedLines, language: vm.language))
-                return .handled
+                return true
+            case .backspace: flash("AC"); vm.clearFormulaOnly(); return true
+            default: return false
             }
-            return .ignored
         }
 
-        switch press.key {
-        case .return:
+        switch e.key {
+        case .returnKey:
             flash("=")
             commitTick += 1
             vm.commitCurrentLine()
-            return .handled
-        case .delete:
+            return true
+        case .backspace:
             flash("delete.left")
             vm.backspace()
-            return .handled
-        case .deleteForward, .escape:
+            return true
+        case .forwardDelete:
             flash("AC")
-            if press.key == .escape, vm.editingLineID != nil {
-                vm.editingLineID = nil
-            } else {
-                vm.clearCurrent()
-            }
-            return .handled
-        case .upArrow:
+            vm.clearCurrent()
+            return true
+        case .escape:
+            flash("AC")
+            if vm.editingLineID != nil { vm.editingLineID = nil } else { vm.clearCurrent() }
+            return true
+        case .up:
             vm.moveSelection(by: -1)
-            return .handled
-        case .downArrow:
+            return true
+        case .down:
             vm.moveSelection(by: 1)
-            return .handled
-        default:
-            break
+            return true
+        case .char(let ch):
+            let decimal = vm.language == .hu ? "," : "."
+            switch ch {
+            case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
+                flash(ch); vm.appendInput(ch)
+            case "+": flash("+"); vm.appendInput("+")
+            case "-": flash("−"); vm.appendInput("-")
+            case "*", "x": flash("×"); vm.appendInput("*")
+            case "/", ":": flash("÷"); vm.appendInput("/")
+            case "%": flash("%"); vm.appendInput("%")
+            case "(", ")": flash("()"); vm.appendInput(ch)
+            case ",", ".": flash(decimal); vm.appendInput(decimal)
+            case "=":
+                flash("=")
+                commitTick += 1
+                vm.commitCurrentLine()
+            default:
+                return false
+            }
+            return true
         }
-        guard mods.subtracting([.shift, .numericPad]).isEmpty else { return .ignored }
-        let decimal = vm.language == .hu ? "," : "."
-        switch ch {
-        case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
-            flash(ch); vm.appendInput(ch)
-        case "+": flash("+"); vm.appendInput("+")
-        case "-": flash("−"); vm.appendInput("-")
-        case "*", "x": flash("×"); vm.appendInput("*")
-        case "/", ":": flash("÷"); vm.appendInput("/")
-        case "%": flash("%"); vm.appendInput("%")
-        case "(", ")": flash("()"); vm.appendInput(ch)
-        case ",", ".": flash(decimal); vm.appendInput(decimal)
-        case "=":
-            flash("=")
-            commitTick += 1
-            vm.commitCurrentLine()
-        default:
-            return .ignored
-        }
-        return .handled
     }
 
     /// A gépelt billentyűnek megfelelő képernyő-gomb röviden benyomódik.

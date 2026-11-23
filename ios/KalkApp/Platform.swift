@@ -87,3 +87,107 @@ extension ToolbarItemPlacement {
         #endif
     }
 }
+
+// MARK: - Egységes billentyűkezelés (Mac: alkalmazásszintű figyelő, iOS: onKeyPress)
+
+enum KalkKey: Equatable {
+    case char(String)
+    case returnKey, backspace, forwardDelete, escape, up, down
+}
+
+struct KalkKeyEvent {
+    let key: KalkKey
+    let command: Bool
+    let shift: Bool
+}
+
+#if os(macOS)
+/// NSEvent helyi figyelő: fókusztól függetlenül megkapja a billentyűket, így a Backspace/Delete/Esc
+/// akkor is működik, ha előtte egérrel kattintottál. Szövegmezőbe gépeléskor nem avatkozik be
+/// (csak az Esc-et használja a mező elhagyására).
+private struct MacKeyMonitor: ViewModifier {
+    let enabled: Bool
+    let handler: (KalkKeyEvent) -> Bool
+    @State private var token: Any?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear(perform: install)
+            .onDisappear(perform: remove)
+            .onChange(of: enabled) { _, _ in remove(); install() }
+    }
+
+    private func install() {
+        guard enabled, token == nil else { return }
+        token = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { ev in
+            let editingText = (ev.window?.firstResponder as? NSTextView)?.isFieldEditor == true
+            if editingText {
+                if ev.keyCode == 53 { ev.window?.makeFirstResponder(nil); return nil } // Esc: kilépés a mezőből
+                return ev
+            }
+            guard ev.window?.attachedSheet == nil else { return ev }
+            let key: KalkKey
+            switch ev.keyCode {
+            case 36, 76: key = .returnKey
+            case 51: key = .backspace
+            case 117: key = .forwardDelete
+            case 53: key = .escape
+            case 126: key = .up
+            case 125: key = .down
+            default:
+                let chars = (ev.modifierFlags.contains(.command) ? ev.charactersIgnoringModifiers : ev.characters) ?? ""
+                guard !chars.isEmpty else { return ev }
+                key = .char(chars.lowercased())
+            }
+            let e = KalkKeyEvent(key: key,
+                                 command: ev.modifierFlags.contains(.command),
+                                 shift: ev.modifierFlags.contains(.shift))
+            return handler(e) ? nil : ev
+        }
+    }
+
+    private func remove() {
+        if let token { NSEvent.removeMonitor(token) }
+        token = nil
+    }
+}
+#else
+private struct IOSKeyPress: ViewModifier {
+    let enabled: Bool
+    let handler: (KalkKeyEvent) -> Bool
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(enabled)
+            .focused($focused)
+            .focusEffectDisabled()
+            .onAppear { focused = enabled }
+            .onKeyPress(phases: .down) { press in
+                let key: KalkKey
+                switch press.key {
+                case .return: key = .returnKey
+                case .delete: key = .backspace
+                case .deleteForward: key = .forwardDelete
+                case .escape: key = .escape
+                case .upArrow: key = .up
+                case .downArrow: key = .down
+                default: key = .char(press.characters.lowercased())
+                }
+                let e = KalkKeyEvent(key: key, command: press.modifiers.contains(.command), shift: press.modifiers.contains(.shift))
+                return handler(e) ? .handled : .ignored
+            }
+    }
+}
+#endif
+
+extension View {
+    /// Fizikai billentyűzet a számológép-nézetekhez.
+    func kalkKeyboard(enabled: Bool = true, _ handler: @escaping (KalkKeyEvent) -> Bool) -> some View {
+        #if os(macOS)
+        modifier(MacKeyMonitor(enabled: enabled, handler: handler))
+        #else
+        modifier(IOSKeyPress(enabled: enabled, handler: handler))
+        #endif
+    }
+}
