@@ -7,6 +7,9 @@ struct SimpleCalculatorView: View {
     @State private var flashKey: String?
     @State private var popTick = 0
     @State private var copyTick = 0
+    @State private var editingVAT = false
+    @State private var vatDraft = ""
+    @FocusState private var vatFocused: Bool
     @State private var historyOpen = false
     @State private var pullOffset: CGFloat = 0
 
@@ -89,21 +92,15 @@ struct SimpleCalculatorView: View {
 
                     HStack(spacing: 8) {
                         // ÁFA: előre megadott kulccsal, egy koppintás
-                        smallAction("plus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: true) }
-                            .disabled(vm.simpleResult == nil)
-                        smallAction("minus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: false) }
-                            .disabled(vm.simpleResult == nil)
-                        VATQuickMenu(vm: vm, current: vm.defaultVAT, onPick: { vm.defaultVAT = $0 }) {
-                            Text(Formatting.formatDecimal(vm.defaultVAT, scale: vm.defaultVAT == vm.defaultVAT.rounded0 ? 0 : 1, decimalSeparator: decimalSymbol) + "%")
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                .foregroundStyle(vm.palette.accent)
-                                .padding(.horizontal, 10)
-                                .frame(height: 28)
-                                .background(vm.palette.accentSoft, in: Capsule())
-                                .contentTransition(.numericText())
-                                .animation(.snappy, value: vm.defaultVAT)
+                        if !editingVAT {
+                            smallAction("plus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: true) }
+                                .disabled(vm.simpleResult == nil)
+                            smallAction("minus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: false) }
+                                .disabled(vm.simpleResult == nil)
                         }
+                        vatChip
                         Spacer()
+                        if !editingVAT {
                         smallAction(copyTick > 0 ? "checkmark" : "square.on.square", "") {
                             copyTick += 1
                             vm.copyToClipboard(bigText)
@@ -116,6 +113,7 @@ struct SimpleCalculatorView: View {
                         .disabled(vm.simpleResult == nil)
                         .opacity(vm.simpleResult == nil ? 0.35 : 1)
                         .accessibilityLabel(vm.language == .hu ? "Szalagra" : "To tape")
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -377,6 +375,99 @@ struct SimpleCalculatorView: View {
                     }
                 }
         )
+    }
+
+    private func pctText(_ d: Decimal) -> String {
+        Formatting.formatDecimal(d, scale: d == d.rounded0 ? 0 : 1, decimalSeparator: decimalSymbol) + "%"
+    }
+
+    /// ÁFA-kulcs: koppintásra beíró mező (egyéni érték), mellette gyorsgombok.
+    @ViewBuilder
+    private var vatChip: some View {
+        let p = vm.palette
+        if editingVAT {
+            HStack(spacing: 6) {
+                HStack(spacing: 2) {
+                    TextField("27", text: $vatDraft)
+                        .textFieldStyle(.plain)
+                        .decimalKeyboard()
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundStyle(p.accent)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 44)
+                        .focused($vatFocused)
+                        .onSubmit { commitVAT() }
+                    Text("%")
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundStyle(p.accent)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 30)
+                .background(p.accentSoft, in: Capsule())
+                .overlay(Capsule().stroke(p.accent, lineWidth: 1.5))
+
+                ForEach([Decimal(27), 18, 5, 0], id: \.self) { r in
+                    Button {
+                        Haptics.light()
+                        vatDraft = NSDecimalNumber(decimal: r).stringValue
+                        commitVAT()
+                    } label: {
+                        Text(pctText(r))
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(r == vm.defaultVAT ? p.accentInk : p.inkSecondary)
+                            .padding(.horizontal, 7)
+                            .frame(height: 26)
+                            .background(r == vm.defaultVAT ? p.accent : p.surface, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle(scale: 0.9))
+                }
+                Button { commitVAT() } label: {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(p.accentInk)
+                        .frame(width: 26, height: 26)
+                        .background(p.accent, in: Circle())
+                }
+                .buttonStyle(PressStyle(scale: 0.88))
+                .accessibilityLabel(vm.language == .hu ? "ÁFA mentése" : "Save VAT")
+            }
+            .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
+        } else {
+            Button {
+                Haptics.light()
+                vatDraft = Formatting.formatDecimal(vm.defaultVAT, scale: vm.defaultVAT == vm.defaultVAT.rounded0 ? 0 : 1, decimalSeparator: decimalSymbol)
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { editingVAT = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { vatFocused = true }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(pctText(vm.defaultVAT))
+                        .contentTransition(.numericText())
+                    Image(systemName: "pencil")
+                        .font(.system(size: 9, weight: .bold))
+                        .opacity(0.7)
+                }
+                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .foregroundStyle(p.accent)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(p.accentSoft, in: Capsule())
+                .animation(.snappy, value: vm.defaultVAT)
+            }
+            .buttonStyle(PressStyle(scale: 0.92))
+            .accessibilityLabel(vm.language == .hu ? "ÁFA-kulcs: \(pctText(vm.defaultVAT)), koppints a módosításhoz" : "VAT rate, tap to edit")
+            .transition(.opacity)
+        }
+    }
+
+    private func commitVAT() {
+        let normalized = vatDraft.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "%", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        if let val = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), val >= 0, val <= 100 {
+            vm.defaultVAT = val
+            Haptics.success()
+        }
+        vatFocused = false
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { editingVAT = false }
     }
 
     private func smallAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
