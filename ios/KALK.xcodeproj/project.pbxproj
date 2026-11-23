@@ -1,0 +1,371 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		041CA4048E3E444DFAA85982 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD468D68E4DBB2F1C2F8E25D /* Strings.swift */; };
+		136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */; };
+		2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
+		447F93CB877674D30006875F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E397440DF4EAA992E22C1C /* Theme.swift */; };
+		65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
+		70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
+		83F504FD9B64D817B7050F43 /* FXView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC4857D32E2E146652CEEF7 /* FXView.swift */; };
+		8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */; };
+		AF1B86E5ECB4E68ADAE4C31B /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 32A51C630B112CC05628CE1B /* KalkCore */; };
+		EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1BC4857D32E2E146652CEEF7 /* FXView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXView.swift; sourceTree = "<group>"; };
+		4FBA8E8AA0DFBC6F163017A1 /* KALK.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KALK.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E1C6C7BA05A331ECFE6EE2A /* KalkCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KalkCore; path = KalkCore; sourceTree = SOURCE_ROOT; };
+		7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
+		95E397440DF4EAA992E22C1C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A5199E04B1112CDF70B2A943 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		BD468D68E4DBB2F1C2F8E25D /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
+		C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetsView.swift; sourceTree = "<group>"; };
+		C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalkApp.swift; sourceTree = "<group>"; };
+		E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheetView.swift; sourceTree = "<group>"; };
+		F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CC906FA5D2BB55C71EB248C3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AF1B86E5ECB4E68ADAE4C31B /* KalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		19F0CE3DEF79D39A7C12398D /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				5E1C6C7BA05A331ECFE6EE2A /* KalkCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		5D132B8500FE1D2F2294325C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4FBA8E8AA0DFBC6F163017A1 /* KALK.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BF0692C24D0991914D72C300 = {
+			isa = PBXGroup;
+			children = (
+				D98A4814E3703B73EF0F8BF0 /* KalkApp */,
+				19F0CE3DEF79D39A7C12398D /* Packages */,
+				5D132B8500FE1D2F2294325C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D98A4814E3703B73EF0F8BF0 /* KalkApp */ = {
+			isa = PBXGroup;
+			children = (
+				7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */,
+				F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */,
+				A5199E04B1112CDF70B2A943 /* ContentView.swift */,
+				1BC4857D32E2E146652CEEF7 /* FXView.swift */,
+				C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */,
+				E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */,
+				C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */,
+				BD468D68E4DBB2F1C2F8E25D /* Strings.swift */,
+				95E397440DF4EAA992E22C1C /* Theme.swift */,
+			);
+			path = KalkApp;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FCDA0423853899E838AC6534 /* KALK */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 560BECD292DF9FCAB0AE6DDA /* Build configuration list for PBXNativeTarget "KALK" */;
+			buildPhases = (
+				FDB51F3DC1F33E1A598C85D3 /* Sources */,
+				CC906FA5D2BB55C71EB248C3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KALK;
+			packageProductDependencies = (
+				32A51C630B112CC05628CE1B /* KalkCore */,
+			);
+			productName = KALK;
+			productReference = 4FBA8E8AA0DFBC6F163017A1 /* KALK.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5121DE0B48F62C880C22F0E4 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 691124EE1341612BF8764D00 /* Build configuration list for PBXProject "KALK" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = BF0692C24D0991914D72C300;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FDD22005BCC8B6B2A1D16DBF /* XCLocalSwiftPackageReference "KalkCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5D132B8500FE1D2F2294325C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FCDA0423853899E838AC6534 /* KALK */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FDB51F3DC1F33E1A598C85D3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */,
+				EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */,
+				65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */,
+				83F504FD9B64D817B7050F43 /* FXView.swift in Sources */,
+				8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */,
+				136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */,
+				70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */,
+				041CA4048E3E444DFAA85982 /* Strings.swift in Sources */,
+				447F93CB877674D30006875F /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		53A41A7262B75F2D1507ED3F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = KALK;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.kalkapp.kalk;
+				PRODUCT_NAME = KALK;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		783127BE02E3B561B3A3C7B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = KALK;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.kalkapp.kalk;
+				PRODUCT_NAME = KALK;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A556CCD7F6BDA61A98CC8AEF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AD934CE94DF3FA6F0CC3BAB9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		560BECD292DF9FCAB0AE6DDA /* Build configuration list for PBXNativeTarget "KALK" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				783127BE02E3B561B3A3C7B2 /* Debug */,
+				53A41A7262B75F2D1507ED3F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		691124EE1341612BF8764D00 /* Build configuration list for PBXProject "KALK" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A556CCD7F6BDA61A98CC8AEF /* Debug */,
+				AD934CE94DF3FA6F0CC3BAB9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		FDD22005BCC8B6B2A1D16DBF /* XCLocalSwiftPackageReference "KalkCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = KalkCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		32A51C630B112CC05628CE1B /* KalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KalkCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5121DE0B48F62C880C22F0E4 /* Project object */;
+}

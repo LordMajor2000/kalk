@@ -1,0 +1,475 @@
+import Foundation
+import Observation
+import UIKit
+import KalkCore
+
+enum AppMode: String, CaseIterable, Identifiable {
+    case calculator
+    case fx
+    case sheets
+
+    var id: String { rawValue }
+}
+
+enum FXFeeChoice: String, CaseIterable, Identifiable {
+    case none
+    case percent
+    case fixed
+
+    var id: String { rawValue }
+}
+
+@Observable
+@MainActor
+final class AppViewModel {
+    // Navigation & Appearance
+    var mode: AppMode = .calculator
+    var theme: AppTheme = .obsidian
+    var language: AppLanguage = .hu
+    var showSettings = false
+    var toastMessage: String?
+
+    // Sheets & Tape State
+    private let repository: SheetRepository
+    var sheets: [CalcSheet]
+    var activeSheetID: UUID
+    var editingLineID: UUID?
+    var draftLabel: String = ""
+    var draftFormula: String = ""
+    var draftFormat: LineFormat?
+    var undoStack = SheetUndoStack()
+
+    // FX State (ECB Reference + Manual Rate + Manual Fee + Trading Chart)
+    var rateTable: ExchangeRateTable = .defaultFallback
+    var isRefreshingRates = false
+    var fxAmountString: String = "1000"
+    var fxFrom: CurrencyCode = .EUR
+    var fxTo: CurrencyCode = .HUF
+    var fxUseManualRate: Bool = false
+    var fxManualRateString: String = ""
+    var fxFeeChoice: FXFeeChoice = .none
+    var fxFeeValueString: String = "1"
+    var fxTimeframe: FXTimeframe = .month
+    var fxChartSummary: FXChartSummary = FXChartSummary.fallback(
+        from: .EUR,
+        to: .HUF,
+        rateTable: .defaultFallback,
+        timeframe: .month
+    )
+    var isLoadingChart = false
+
+    var l10n: L10n { L10n(lang: language) }
+    var palette: ThemePalette { theme.palette }
+
+    init(repository: SheetRepository = SheetRepository()) {
+        self.repository = repository
+        let loaded = repository.loadSheets(defaultLanguage: .hu)
+        self.sheets = loaded
+        self.activeSheetID = loaded.first!.id
+    }
+
+    // MARK: - Active Sheet Accessors
+
+    var activeSheetIndex: Int {
+        sheets.firstIndex(where: { $0.id == activeSheetID }) ?? 0
+    }
+
+    var activeSheet: CalcSheet {
+        get { sheets[activeSheetIndex] }
+        set {
+            var updated = newValue
+            updated.updatedAt = Date()
+            sheets[activeSheetIndex] = updated
+            repository.saveSheets(sheets)
+        }
+    }
+
+    var evaluatedLines: [EvaluatedLine] {
+        DecimalEngine.evaluate(sheet: activeSheet, rates: rateTable)
+    }
+
+    var activeEvaluatedDraft: EvaluatedLine? {
+        if let editID = editingLineID {
+            return evaluatedLines.first(where: { $0.id == editID })
+        }
+        guard !draftFormula.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        var tempSheet = activeSheet
+        let format = draftFormat ?? .currency(activeSheet.baseCurrency)
+        let draft = TapeLine(label: draftLabel, formula: draftFormula, format: format)
+        tempSheet.lines.append(draft)
+        return DecimalEngine.evaluate(sheet: tempSheet, rates: rateTable).last
+    }
+
+    // MARK: - Editing & Keypad Operations
+
+    func selectLineForEditing(_ id: UUID) {
+        Haptics.light()
+        if editingLineID == id {
+            editingLineID = nil
+        } else {
+            editingLineID = id
+        }
+    }
+
+    func updateSheetTitle(_ title: String) {
+        var sheet = activeSheet
+        sheet.title = title.isEmpty ? l10n.tplBlank : title
+        activeSheet = sheet
+    }
+
+    func updateSheetVAT(_ rate: Decimal) {
+        Haptics.light()
+        var sheet = activeSheet
+        sheet.vatRate = max(0, rate)
+        activeSheet = sheet
+    }
+
+    func updateSheetBaseCurrency(_ currency: CurrencyCode) {
+        Haptics.light()
+        var sheet = activeSheet
+        sheet.baseCurrency = currency
+        activeSheet = sheet
+    }
+
+    var currentLabelBinding: String {
+        get {
+            if let id = editingLineID, let line = activeSheet.lines.first(where: { $0.id == id }) {
+                return line.label
+            }
+            return draftLabel
+        }
+        set {
+            if let id = editingLineID, let idx = activeSheet.lines.firstIndex(where: { $0.id == id }) {
+                var sheet = activeSheet
+                sheet.lines[idx].label = newValue
+                activeSheet = sheet
+            } else {
+                draftLabel = newValue
+            }
+        }
+    }
+
+    var currentFormula: String {
+        if let id = editingLineID, let line = activeSheet.lines.first(where: { $0.id == id }) {
+            return line.formula
+        }
+        return draftFormula
+    }
+
+    var currentDisplayFormula: String {
+        DecimalEngine.displayFormula(currentFormula, lines: activeSheet.lines)
+    }
+
+    private func setCurrentFormula(_ newFormula: String, recordUndo: Bool = true) {
+        if let id = editingLineID, let idx = activeSheet.lines.firstIndex(where: { $0.id == id }) {
+            if recordUndo {
+                undoStack.recordSnapshot(activeSheet.lines)
+            }
+            var sheet = activeSheet
+            sheet.lines[idx].formula = newFormula
+            activeSheet = sheet
+        } else {
+            draftFormula = newFormula
+        }
+    }
+
+    func appendInput(_ token: String) {
+        let isOp = ["+", "-", "*", "/"].contains(token)
+        Haptics.light()
+        var f = currentFormula
+
+        if f.isEmpty && isOp && !activeSheet.lines.isEmpty && editingLineID == nil {
+            f = "prev"
+        }
+        if isOp {
+            f = "\(f) \(token) "
+        } else {
+            f += token
+        }
+        setCurrentFormula(f.trimmingCharacters(in: .whitespacesAndNewlines) + (isOp ? " " : ""))
+    }
+
+    func insertLineReference(_ lineID: UUID) {
+        Haptics.light()
+        let token = DecimalEngine.token(for: lineID)
+        var f = currentFormula.trimmingCharacters(in: .whitespaces)
+        if f.isEmpty {
+            f = token
+        } else if let last = f.last, "+-*/(".contains(last) {
+            f = "\(f) \(token)"
+        } else {
+            f = "\(f) + \(token)"
+        }
+        setCurrentFormula(f)
+    }
+
+    func applyVATAdd() {
+        Haptics.light()
+        let base = currentFormula.trimmingCharacters(in: .whitespaces)
+        let expr = base.isEmpty ? "prev + vat%" : "(\(base)) + vat%"
+        setCurrentFormula(expr)
+    }
+
+    func applyVATNet() {
+        Haptics.light()
+        let base = currentFormula.trimmingCharacters(in: .whitespaces)
+        let expr = base.isEmpty ? "prev / (1 + vat%)" : "(\(base)) / (1 + vat%)"
+        setCurrentFormula(expr)
+    }
+
+    func applyVATAmountOnly() {
+        Haptics.light()
+        let base = currentFormula.trimmingCharacters(in: .whitespaces)
+        let target = base.isEmpty ? "prev" : "(\(base))"
+        setCurrentFormula("\(target) - (\(target) / (1 + vat%))")
+    }
+
+    func applyQuickDivide(_ divisor: Int) {
+        Haptics.light()
+        let base = currentFormula.trimmingCharacters(in: .whitespaces)
+        let expr = base.isEmpty ? "prev / \(divisor)" : "(\(base)) / \(divisor)"
+        setCurrentFormula(expr)
+    }
+
+    func backspace() {
+        Haptics.light()
+        var f = currentFormula.trimmingCharacters(in: .whitespaces)
+        guard !f.isEmpty else { return }
+
+        // If ending with a @{UUID} token, remove the whole token cleanly
+        if f.hasSuffix("}"), let start = f.range(of: "@{", options: .backwards) {
+            f.removeSubrange(start.lowerBound..<f.endIndex)
+        } else {
+            f.removeLast()
+        }
+        setCurrentFormula(f.trimmingCharacters(in: .whitespaces))
+    }
+
+    func clearCurrent() {
+        Haptics.medium()
+        if !currentFormula.isEmpty {
+            setCurrentFormula("")
+        } else if editingLineID != nil {
+            editingLineID = nil
+        }
+    }
+
+    func commitCurrentLine() {
+        Haptics.medium()
+        if editingLineID != nil {
+            editingLineID = nil
+            return
+        }
+        let trimmed = draftFormula.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        undoStack.recordSnapshot(activeSheet.lines)
+        var sheet = activeSheet
+        let format = draftFormat ?? .currency(sheet.baseCurrency)
+        sheet.lines.append(TapeLine(label: draftLabel.trimmingCharacters(in: .whitespaces), formula: trimmed, format: format))
+        activeSheet = sheet
+
+        draftLabel = ""
+        draftFormula = ""
+        draftFormat = nil
+    }
+
+    func deleteLine(_ id: UUID) {
+        Haptics.medium()
+        undoStack.recordSnapshot(activeSheet.lines)
+        var sheet = activeSheet
+        sheet.lines.removeAll(where: { $0.id == id })
+        if editingLineID == id { editingLineID = nil }
+        activeSheet = sheet
+    }
+
+    func performUndo() {
+        guard let prev = undoStack.undo(current: activeSheet.lines) else { return }
+        Haptics.light()
+        var sheet = activeSheet
+        sheet.lines = prev
+        editingLineID = nil
+        activeSheet = sheet
+    }
+
+    func performRedo() {
+        guard let next = undoStack.redo(current: activeSheet.lines) else { return }
+        Haptics.light()
+        var sheet = activeSheet
+        sheet.lines = next
+        editingLineID = nil
+        activeSheet = sheet
+    }
+
+    // MARK: - Templates & Sheets Management
+
+    func createSheet(from template: SheetTemplate) {
+        Haptics.success()
+        let vat: Decimal = {
+            if template == .restaurantFoodCost && activeSheet.baseCurrency == .HUF {
+                return 5
+            }
+            return activeSheet.vatRate
+        }()
+        let newSheet = template.makeSheet(
+            currency: activeSheet.baseCurrency,
+            vatRate: vat,
+            language: language
+        )
+        sheets.insert(newSheet, at: 0)
+        activeSheetID = newSheet.id
+        editingLineID = nil
+        draftLabel = ""
+        draftFormula = ""
+        undoStack.reset()
+        repository.saveSheets(sheets)
+        mode = .calculator
+    }
+
+    func openSheet(_ id: UUID) {
+        Haptics.light()
+        activeSheetID = id
+        editingLineID = nil
+        draftLabel = ""
+        draftFormula = ""
+        undoStack.reset()
+        mode = .calculator
+    }
+
+    func duplicateSheet(_ sheet: CalcSheet, newTitle: String) {
+        Haptics.success()
+        let copy = SheetRepository.duplicate(sheet, newTitle: newTitle.isEmpty ? "\(sheet.title) (\(l10n.duplicateDefaultSuffix))" : newTitle)
+        sheets.insert(copy, at: 0)
+        activeSheetID = copy.id
+        editingLineID = nil
+        undoStack.reset()
+        repository.saveSheets(sheets)
+        mode = .calculator
+        showToast(copy.title)
+    }
+
+    func deleteSheet(_ id: UUID) {
+        guard sheets.count > 1 else { return }
+        Haptics.medium()
+        sheets.removeAll(where: { $0.id == id })
+        if activeSheetID == id {
+            activeSheetID = sheets.first!.id
+            editingLineID = nil
+            undoStack.reset()
+        }
+        repository.saveSheets(sheets)
+    }
+
+    // MARK: - FX Operations (ECB Reference + Manual Rate & Fee)
+
+    var fxQuote: FXQuote {
+        let amount = Decimal(string: fxAmountString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")) ?? 0
+        let manualRate: Decimal? = fxUseManualRate
+            ? Decimal(string: fxManualRateString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
+            : nil
+        let feeVal = Decimal(string: fxFeeValueString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")) ?? 0
+        let feeMode: FXFeeMode = {
+            switch fxFeeChoice {
+            case .none: return .none
+            case .percent: return .percent(feeVal)
+            case .fixed: return .fixed(feeVal)
+            }
+        }()
+
+        return FXEngine.calculate(
+            amount: amount,
+            from: fxFrom,
+            to: fxTo,
+            rateTable: rateTable,
+            manualRate: manualRate,
+            feeMode: feeMode
+        )
+    }
+
+    func swapFXCurrencies() {
+        Haptics.light()
+        let tmp = fxFrom
+        fxFrom = fxTo
+        fxTo = tmp
+        fxManualRateString = ""
+        reloadFXChartImmediate()
+    }
+
+    func reloadFXChartImmediate() {
+        fxChartSummary = FXChartSummary.fallback(
+            from: fxFrom,
+            to: fxTo,
+            rateTable: rateTable,
+            timeframe: fxTimeframe
+        )
+        Task { await fetchLiveFXChart() }
+    }
+
+    func selectFXTimeframe(_ tf: FXTimeframe) {
+        Haptics.light()
+        fxTimeframe = tf
+        reloadFXChartImmediate()
+    }
+
+    func fetchLiveFXChart() async {
+        isLoadingChart = true
+        defer { isLoadingChart = false }
+        let pairFrom = fxFrom
+        let pairTo = fxTo
+        let tf = fxTimeframe
+        do {
+            let live = try await ECBReferenceClient.fetchHistory(from: pairFrom, to: pairTo, timeframe: tf)
+            if fxFrom == pairFrom && fxTo == pairTo && fxTimeframe == tf {
+                fxChartSummary = live
+            }
+        } catch {
+            // Keep deterministic fallback cleanly when offline
+        }
+    }
+
+    func refreshECBRates() async {
+        isRefreshingRates = true
+        defer { isRefreshingRates = false }
+        do {
+            let fresh = try await ECBReferenceClient.fetchLatest()
+            rateTable = fresh
+            Haptics.success()
+            showToast("EKB \(fresh.publicationDate)")
+            await fetchLiveFXChart()
+        } catch {
+            showToast("Offline · \(rateTable.publicationDate)")
+        }
+    }
+
+    func insertFrozenFXIntoTape() {
+        let quote = fxQuote
+        guard quote.sourceAmount > 0 else { return }
+        Haptics.success()
+        undoStack.recordSnapshot(activeSheet.lines)
+        let line = FXEngine.makeFrozenTapeLine(from: quote)
+        var sheet = activeSheet
+        sheet.lines.append(line)
+        activeSheet = sheet
+        editingLineID = nil
+        mode = .calculator
+        showToast(Formatting.formatCurrency(quote.netTargetAmount, currency: quote.targetCurrency, decimalSeparator: language == .hu ? "," : "."))
+    }
+
+    // MARK: - Clipboard & Toast
+
+    func copyToClipboard(_ text: String) {
+        UIPasteboard.general.string = text
+        Haptics.success()
+        showToast("\(l10n.copied): \(text)")
+    }
+
+    func showToast(_ message: String) {
+        toastMessage = message
+        Task {
+            try? await Task.sleep(for: .seconds(1.8))
+            if toastMessage == message {
+                toastMessage = nil
+            }
+        }
+    }
+}

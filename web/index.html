@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KALK — Modern iOS Számológép & Revolut Árfolyam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="stage">
+    <!-- iPhone 16 Pro Hardware Shell -->
+    <div class="device-shell">
+      <div class="device-screen" id="app-root">
+        <!-- iOS Status Bar -->
+        <div class="ios-statusbar" aria-hidden="true">
+          <span class="sb-time" id="sb-time">11:52</span>
+          <div class="dynamic-island"></div>
+          <div class="sb-icons">
+            <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+              <rect x="0" y="7" width="2.5" height="4" rx="0.7"/>
+              <rect x="4" y="5" width="2.5" height="6" rx="0.7"/>
+              <rect x="8" y="2.5" width="2.5" height="8.5" rx="0.7"/>
+              <rect x="12" y="0" width="2.5" height="11" rx="0.7"/>
+            </svg>
+            <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
+              <rect x="0.75" y="0.75" width="18.5" height="9.5" rx="2.4" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
+              <rect x="2.2" y="2.2" width="14.5" height="6.6" rx="1.2" fill="currentColor"/>
+              <path d="M20.5 3.8V7.2C21.2 6.9 21.6 6.2 21.6 5.5C21.6 4.8 21.2 4.1 20.5 3.8Z" fill="currentColor" opacity="0.45"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Unified Modern Mode Bar -->
+        <header class="mode-header">
+          <nav class="mode-switcher" role="tablist" aria-label="Módok">
+            <button class="mode-tab active" data-mode="calc" role="tab" aria-selected="true">Számológép</button>
+            <button class="mode-tab" data-mode="fx" role="tab" aria-selected="false">Árfolyam</button>
+            <button class="mode-tab" data-mode="history" role="tab" aria-selected="false">
+              Lapok <span class="tab-badge mono" id="sheets-count">3</span>
+            </button>
+          </nav>
+          <button class="icon-btn" id="btn-settings" title="Téma, hang és árfolyamok" aria-label="Beállítások">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="10" cy="10" r="3"/>
+              <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+
+        <!-- ================================================================
+             MODE 1: SZÁMOLÓGÉP (Ultra-Clean Minimalist Tape + Display)
+             ================================================================ -->
+        <section class="mode-view active" id="view-calc">
+          <!-- Quiet Minimalist Tape (fades softly at top) -->
+          <div class="tape-scroll" id="tape-list" role="list" aria-label="Számítási szalag">
+            <!-- Injected by app.js -->
+          </div>
+
+          <!-- Open, Borderless Hero Display -->
+          <div class="hero-stage">
+            <div class="hero-top-meta">
+              <input
+                type="text"
+                id="sheet-title-input"
+                class="quiet-sheet-title"
+                value="Római hétvége"
+                aria-label="Lap neve"
+                maxlength="32"
+                spellcheck="false"
+              />
+              <input
+                type="text"
+                id="active-label-input"
+                class="quiet-label-input"
+                placeholder="+ név"
+                maxlength="20"
+                spellcheck="false"
+              />
+              <button class="quiet-curr-btn mono" id="btn-line-currency" title="Deviza">HUF</button>
+            </div>
+
+            <input
+              type="text"
+              id="active-expr-input"
+              class="active-expr-input mono"
+              placeholder=""
+              inputmode="none"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Aktuális képlet"
+            />
+
+            <button class="hero-result" id="active-result-value" title="Koppints a másoláshoz">0 Ft</button>
+          </div>
+
+          <!-- Whisper-Quiet Context Bar -->
+          <div class="context-bar">
+            <div class="context-scroll" id="context-chips"></div>
+          </div>
+
+          <!-- Borderless Ultra-Clean Keypad -->
+          <div class="keypad" id="keypad" aria-label="Billentyűzet">
+            <button class="key key-fn" data-action="clear" id="key-clear">AC</button>
+            <button class="key key-fn" data-action="backspace" aria-label="Törlés">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/>
+                <path d="m13 10 4 4m0-4-4 4"/>
+              </svg>
+            </button>
+            <button class="key key-fn" data-action="percent">%</button>
+            <button class="key key-op" data-insert="/">÷</button>
+
+            <button class="key key-num" data-insert="7">7</button>
+            <button class="key key-num" data-insert="8">8</button>
+            <button class="key key-num" data-insert="9">9</button>
+            <button class="key key-op" data-insert="*">×</button>
+
+            <button class="key key-num" data-insert="4">4</button>
+            <button class="key key-num" data-insert="5">5</button>
+            <button class="key key-num" data-insert="6">6</button>
+            <button class="key key-op" data-insert="-">−</button>
+
+            <button class="key key-num" data-insert="1">1</button>
+            <button class="key key-num" data-insert="2">2</button>
+            <button class="key key-num" data-insert="3">3</button>
+            <button class="key key-op" data-insert="+">+</button>
+
+            <button class="key key-fn" data-action="sum-insert" title="Összesen">Σ</button>
+            <button class="key key-num" data-insert="0">0</button>
+            <button class="key key-num" data-insert=",">,</button>
+            <button class="key key-eq" data-action="commit">=</button>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MODE 2: ÁRFOLYAM (Clean Trading Chart + Minimalist Converter)
+             ================================================================ -->
+        <section class="mode-view" id="view-fx">
+          <div class="fx-body">
+            <!-- Ultra-Modern Interactive Trading Chart Card -->
+            <div class="chart-card">
+              <div class="chart-header">
+                <div class="chart-pair-row">
+                  <span class="chart-pair mono" id="fx-chart-pair">EUR / HUF</span>
+                  <span class="chart-delta mono is-up" id="fx-chart-delta">+1,25%</span>
+                </div>
+                <button class="chart-ecb-btn mono" id="fx-btn-refresh" title="EKB frissítés">
+                  <span id="fx-rate-date">EKB · 11.20</span>
+                </button>
+              </div>
+
+              <div class="chart-hero-row">
+                <span class="chart-hero-rate mono" id="fx-chart-rate">405,00</span>
+                <span class="chart-hero-unit mono" id="fx-chart-unit">Ft</span>
+                <span class="chart-scrub-date mono" id="fx-scrub-date"></span>
+              </div>
+
+              <!-- Interactive SVG Chart (hover / touch scrub) -->
+              <div class="chart-canvas-wrap" id="fx-chart-wrap">
+                <svg id="fx-chart-svg" viewBox="0 0 320 96" preserveAspectRatio="none" aria-label="Árfolyam diagram"></svg>
+                <div class="chart-crosshair" id="fx-crosshair"></div>
+                <div class="chart-dot" id="fx-dot"></div>
+              </div>
+
+              <!-- Timeframes -->
+              <div class="tf-row" id="fx-tf-row">
+                <button class="tf-btn" data-tf="1W">1H</button>
+                <button class="tf-btn active" data-tf="1M">1HÓ</button>
+                <button class="tf-btn" data-tf="3M">3HÓ</button>
+                <button class="tf-btn" data-tf="1Y">1ÉV</button>
+              </div>
+
+              <!-- Min / Avg / Max Range Bar -->
+              <div class="range-stats">
+                <div class="range-track">
+                  <div class="range-fill" id="fx-range-fill"></div>
+                  <div class="range-thumb" id="fx-range-thumb"></div>
+                </div>
+                <div class="range-labels mono">
+                  <span>MIN <strong id="fx-stat-min">398,20</strong></span>
+                  <span>ÁTL <strong id="fx-stat-avg">402,40</strong></span>
+                  <span>MAX <strong id="fx-stat-max">407,10</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stacked Send / Receive Cards (Bespoke Typographic Currency Triggers) -->
+            <div class="fx-cards-wrap">
+              <div class="fx-card fx-card-from">
+                <button class="curr-trigger" id="fx-from-trigger" type="button" aria-label="Forrás deviza">
+                  <span class="curr-monogram mono" id="fx-from-sym">€</span>
+                  <span class="curr-meta">
+                    <span class="curr-code" id="fx-from-code">EUR</span>
+                    <span class="curr-name" id="fx-from-name">Euro</span>
+                  </span>
+                  <svg class="curr-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="m4 6 4 4 4-4"/>
+                  </svg>
+                </button>
+                <span class="fx-amount-display mono" id="fx-from-amount">1 000</span>
+              </div>
+
+              <button class="fx-swap-btn" id="fx-swap-btn" title="Csere" aria-label="Csere">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/>
+                </svg>
+              </button>
+
+              <div class="fx-card fx-card-to">
+                <button class="curr-trigger" id="fx-to-trigger" type="button" aria-label="Cél deviza">
+                  <span class="curr-monogram is-accent mono" id="fx-to-sym">Ft</span>
+                  <span class="curr-meta">
+                    <span class="curr-code" id="fx-to-code">HUF</span>
+                    <span class="curr-name" id="fx-to-name">Forint</span>
+                  </span>
+                  <svg class="curr-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="m4 6 4 4 4-4"/>
+                  </svg>
+                </button>
+                <span class="fx-amount-result mono" id="fx-to-amount">405 000 Ft</span>
+              </div>
+            </div>
+
+            <!-- Single-Line Action Bar: Manual Fee + Insert to Tape -->
+            <div class="fx-actions">
+              <div class="fee-pill-wrap">
+                <span class="fee-pill-label">Díj</span>
+                <input type="number" id="fx-fee-pct" class="fee-pill-input mono" value="0" min="0" max="20" step="0.1" aria-label="Váltási díj százalék" />
+                <span class="mono fee-pill-unit">%</span>
+              </div>
+              <button class="btn-accent-sm" id="fx-btn-send-calc">Szalagra →</button>
+            </div>
+          </div>
+
+          <!-- Dedicated Clean FX Numeric Keypad -->
+          <div class="fx-keypad" id="fx-keypad" aria-label="Árfolyam billentyűzet">
+            <button class="key key-num mono" data-fx-key="7">7</button>
+            <button class="key key-num mono" data-fx-key="8">8</button>
+            <button class="key key-num mono" data-fx-key="9">9</button>
+            <button class="key key-fn" data-fx-action="clear">C</button>
+
+            <button class="key key-num mono" data-fx-key="4">4</button>
+            <button class="key key-num mono" data-fx-key="5">5</button>
+            <button class="key key-num mono" data-fx-key="6">6</button>
+            <button class="key key-fn" data-fx-action="backspace" aria-label="Törlés">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/>
+                <path d="m13 10 4 4m0-4-4 4"/>
+              </svg>
+            </button>
+
+            <button class="key key-num mono" data-fx-key="1">1</button>
+            <button class="key key-num mono" data-fx-key="2">2</button>
+            <button class="key key-num mono" data-fx-key="3">3</button>
+            <button class="key key-fn mono" data-fx-key="000">000</button>
+
+            <button class="key key-num mono" data-fx-key="0">0</button>
+            <button class="key key-num mono" data-fx-key=",">,</button>
+            <button class="key key-eq fx-copy-key" data-fx-action="copy">Másolás</button>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MODE 3: LAPOK & ELŐZMÉNYEK (Clean Dedicated Archive Mode)
+             ================================================================ -->
+        <section class="mode-view" id="view-history">
+          <div class="history-toolbar">
+            <div class="search-wrap">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="9" cy="9" r="6"/>
+                <path d="m14 14 4 4"/>
+              </svg>
+              <input
+                type="search"
+                id="history-search"
+                class="search-input"
+                placeholder="Keresés név, címke vagy szám alapján…"
+              />
+            </div>
+            <button class="btn-accent-sm" id="btn-new-sheet">+ Új lap</button>
+          </div>
+
+          <div class="history-list" id="history-list">
+            <!-- Sheet cards rendered by app.js -->
+          </div>
+        </section>
+
+        <!-- Home Indicator -->
+        <div class="home-indicator" aria-hidden="true"></div>
+
+        <!-- Settings Bottom Sheet (Themes, Sound, Custom Rates) -->
+        <div class="sheet-modal" id="settings-modal" aria-hidden="true">
+          <div class="sheet-backdrop" id="settings-backdrop"></div>
+          <div class="sheet-card">
+            <div class="sheet-handle"></div>
+            <div class="sheet-card-header">
+              <h3>Megjelenés & Beállítások</h3>
+              <button class="icon-btn" id="btn-close-settings" aria-label="Bezárás">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M5 5l10 10M15 5L5 15"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="setting-group">
+              <label class="setting-label">Színvilág</label>
+              <div class="theme-grid" id="theme-grid">
+                <button class="theme-card active" data-theme-choice="obsidian">
+                  <span class="theme-swatch" style="background:#09090B; border-color:#27272A">
+                    <i style="background:#6366F1"></i>
+                  </span>
+                  <span>Obsidian Pro</span>
+                </button>
+                <button class="theme-card" data-theme-choice="volt">
+                  <span class="theme-swatch" style="background:#070809; border-color:#26292E">
+                    <i style="background:#D4FF00"></i>
+                  </span>
+                  <span>Volt Carbon</span>
+                </button>
+                <button class="theme-card" data-theme-choice="titanium">
+                  <span class="theme-swatch" style="background:#F8F9FB; border-color:#D8DDE6">
+                    <i style="background:#2563EB"></i>
+                  </span>
+                  <span>Titanium Light</span>
+                </button>
+                <button class="theme-card" data-theme-choice="rose">
+                  <span class="theme-swatch" style="background:#0C0A10; border-color:#2C2538">
+                    <i style="background:#FF3B6B"></i>
+                  </span>
+                  <span>Midnight Rose</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <label class="setting-label">Taktilis hanghatás</label>
+              <div class="segmented" id="sound-segmented">
+                <button class="seg-btn active" data-sound="crisp">Mechanikus</button>
+                <button class="seg-btn" data-sound="soft">Finom</button>
+                <button class="seg-btn" data-sound="off">Néma</button>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <div class="setting-label-row">
+                <label class="setting-label">Középárfolyamok (1 egység = Ft)</label>
+                <button class="link-btn" id="btn-fetch-rates">Élő EKB frissítés</button>
+              </div>
+              <div class="rates-grid">
+                <div class="rate-field">
+                  <span class="mono">EUR</span>
+                  <input type="number" id="rate-eur" class="mono" step="0.5" value="405" />
+                </div>
+                <div class="rate-field">
+                  <span class="mono">USD</span>
+                  <input type="number" id="rate-usd" class="mono" step="0.5" value="375" />
+                </div>
+                <div class="rate-field">
+                  <span class="mono">GBP</span>
+                  <input type="number" id="rate-gbp" class="mono" step="0.5" value="482" />
+                </div>
+                <div class="rate-field">
+                  <span class="mono">CHF</span>
+                  <input type="number" id="rate-chf" class="mono" step="0.5" value="432" />
+                </div>
+              </div>
+              <p class="rate-status mono" id="rate-status">Alapértelmezett árfolyamok</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bespoke Currency Picker Bottom Sheet -->
+        <div class="sheet-modal" id="currency-modal" aria-hidden="true">
+          <div class="sheet-backdrop" id="currency-backdrop"></div>
+          <div class="sheet-card">
+            <div class="sheet-handle"></div>
+            <div class="sheet-card-header">
+              <h3 id="currency-modal-title">Deviza választása</h3>
+              <button class="icon-btn" id="btn-close-currency" aria-label="Bezárás">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M5 5l10 10M15 5L5 15"/>
+                </svg>
+              </button>
+            </div>
+            <div class="currency-picker-list" id="currency-picker-list"></div>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Desktop Minimalist Editorial Side Panel -->
+    <aside class="desktop-caption">
+      <div class="caption-brand">
+        <span class="brand-mark">KALK</span>
+        <span class="brand-tag">PROTOTYPE v3 · MODERN iOS</span>
+      </div>
+      <p class="caption-desc">
+        Írd át a költséget, lásd, mennyi marad. Három tiszta mód: <strong>Számológép</strong> élőben átírható szalaggal,
+        <strong>Árfolyam</strong> interaktív diagrammal és <strong>Lapok</strong> mentett kalkulációkkal.
+      </p>
+    </aside>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
