@@ -124,17 +124,17 @@ struct SimpleCalculatorView: View {
 
                 // Billentyűzet
                 let rows: [[String]] = [
-                    ["AC", "±", "%", "/"],
+                    ["AC", "⌫", "%", "/"],
                     ["7", "8", "9", "*"],
                     ["4", "5", "6", "-"],
                     ["1", "2", "3", "+"],
-                    ["0", ".", "="],
+                    ["±", "0", ".", "="],
                 ]
                 VStack(spacing: spacing) {
                     ForEach(rows, id: \.self) { row in
                         HStack(spacing: spacing) {
                             ForEach(row, id: \.self) { k in
-                                key(k, width: k == "0" ? keyW * 2 + spacing : keyW, height: keyH)
+                                key(k, width: keyW, height: keyH)
                             }
                         }
                     }
@@ -412,7 +412,7 @@ struct SimpleCalculatorView: View {
         let p = vm.palette
         let isOp = ["/", "*", "-", "+"].contains(k)
         let isEq = k == "="
-        let isFn = ["AC", "±", "%"].contains(k)
+        let isFn = ["AC", "±", "%", "⌫"].contains(k)
         let lit = flashKey == k
         let bg: Color = isEq ? p.accent : (isOp ? p.accentSoft : (isFn ? p.keyFn : p.key))
         let fg: Color = isEq ? p.accentInk : (isOp ? p.accent : (isFn ? p.inkSecondary : p.ink))
@@ -420,14 +420,22 @@ struct SimpleCalculatorView: View {
         Button {
             tap(k)
         } label: {
-            Text(label(for: k))
-                .font(.system(size: isFn ? 26 : 34, weight: isEq || isOp ? .semibold : .medium, design: .rounded))
+            Group {
+                if k == "⌫" {
+                    Image(systemName: "delete.left")
+                        .font(.system(size: 24, weight: .medium))
+                } else {
+                    Text(label(for: k))
+                        .font(.system(size: isFn ? 26 : 34, weight: isEq || isOp ? .semibold : .medium, design: .rounded))
+                }
+            }
                 .foregroundStyle(fg)
                 .frame(width: width, height: height)
                 .background(bg, in: RoundedRectangle(cornerRadius: height * 0.32, style: .continuous))
                 .shadow(color: isEq ? p.accent.opacity(0.35) : .clear, radius: 12, y: 5)
         }
         .buttonStyle(KeyPressStyle())
+        .accessibilityLabel(k == "⌫" ? (vm.language == .hu ? "Törlés" : "Delete") : label(for: k))
         .scaleEffect(lit ? 0.92 : 1)
         .brightness(lit ? 0.08 : 0)
         .animation(.spring(response: 0.2, dampingFraction: 0.5), value: lit)
@@ -463,7 +471,7 @@ struct SimpleCalculatorView: View {
         }
         switch e.key {
         case .returnKey: flash("="); tap("="); return true
-        case .backspace: vm.simpleTap("⌫"); return true
+        case .backspace: flash("⌫"); vm.simpleTap("⌫"); return true
         case .escape, .forwardDelete: flash("AC"); vm.simpleTap("AC"); return true
         case .up, .down: return false
         case .char(let ch):
