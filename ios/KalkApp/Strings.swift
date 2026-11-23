@@ -4,8 +4,9 @@ import KalkCore
 struct L10n {
     let lang: AppLanguage
 
-    var tabCalculator: String { lang == .hu ? "Számológép" : "Calculator" }
-    var tabFX: String { lang == .hu ? "Árfolyam" : "FX Rates" }
+    var tabSimple: String { lang == .hu ? "Számol" : "Calc" }
+    var tabCalculator: String { lang == .hu ? "Szalag" : "Tape" }
+    var tabFX: String { lang == .hu ? "Árfolyam" : "FX" }
     var tabSheets: String { lang == .hu ? "Lapok" : "Sheets" }
 
     var quickList: String { lang == .hu ? "Gyors lista" : "Quick list" }
@@ -58,6 +59,25 @@ struct L10n {
             ? "Tájékoztató EKB referenciaadat (munkanapokon ~16:00 CET), nem tranzakciós ajánlat."
             : "Informational ECB reference data (business days ~16:00 CET), not a transaction quote."
     }
+    var fxProviderRevolut: String { "Revolut" }
+    var fxProviderECB: String { lang == .hu ? "EKB" : "ECB" }
+    var fxProviderBank: String { lang == .hu ? "Bank" : "Bank" }
+    var fxProviderManual: String { lang == .hu ? "Saját" : "Custom" }
+    var fxYouGet: String { lang == .hu ? "Ennyit kapsz" : "You get" }
+    var fxFeeTotal: String { lang == .hu ? "Díj" : "Fee" }
+    var fxWeekendNow: String { lang == .hu ? "Hétvégi felár most érvényes" : "Weekend markup applies now" }
+    var fxWeekdayNow: String { lang == .hu ? "Hétköznap: nincs átváltási díj" : "Weekday: no exchange fee" }
+    var fxUsedThisMonth: String { lang == .hu ? "Ebben a hónapban már váltottál" : "Already exchanged this month" }
+    var fxOverLimit: String { lang == .hu ? "Limit feletti rész" : "Over monthly limit" }
+    var fxRevolutNote: String {
+        lang == .hu
+            ? "Díjak: Revolut HU díjoldal (\(RevolutPlan.verifiedOn)). Az árfolyam EKB-középből becsült — a Revolut saját árfolyama ettől kicsit eltérhet."
+            : "Fees: Revolut HU fee pages (\(RevolutPlan.verifiedOn)). Rate estimated from ECB mid — Revolut's own rate may differ slightly."
+    }
+    var fxBankHint: String { lang == .hu ? "A bankod/kártyád átváltási felára" : "Your bank/card FX markup" }
+    var exportTitle: String { lang == .hu ? "Export" : "Export" }
+    var exportCSV: String { lang == .hu ? "Táblázat (CSV, Excel)" : "Spreadsheet (CSV, Excel)" }
+    var exportText: String { lang == .hu ? "Szövegként másolás" : "Copy as text" }
     var fxManualRate: String { lang == .hu ? "Saját árfolyam" : "Custom rate" }
     var fxFeeNone: String { lang == .hu ? "Nincs díj" : "No fee" }
     var fxFeePercent: String { lang == .hu ? "Díj (%)" : "Fee (%)" }

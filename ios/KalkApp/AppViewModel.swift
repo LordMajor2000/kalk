@@ -3,10 +3,17 @@ import Observation
 import KalkCore
 
 enum AppMode: String, CaseIterable, Identifiable {
+    case simple
     case calculator
     case fx
     case sheets
 
+    var id: String { rawValue }
+}
+
+/// Kinek az árfolyamán váltasz? Ez határozza meg a díjat.
+enum FXProvider: String, CaseIterable, Identifiable {
+    case revolut, ecb, bank, manual
     var id: String { rawValue }
 }
 
@@ -22,7 +29,74 @@ enum FXFeeChoice: String, CaseIterable, Identifiable {
 @MainActor
 final class AppViewModel {
     // Navigation & Appearance
-    var mode: AppMode = .calculator
+    var mode: AppMode = .simple
+
+    // MARK: Egyszerű számológép (nagy számok, semmi extra)
+    var simpleExpr: String = ""
+    var simpleHistory: String = ""
+    private(set) var simpleJustEvaluated = false
+
+    var simpleResult: Decimal? {
+        let e = simpleExpr.trimmingCharacters(in: .whitespaces)
+        guard !e.isEmpty else { return nil }
+        let probe = CalcSheet(title: "", lines: [TapeLine(formula: e, format: .number)])
+        return DecimalEngine.evaluate(sheet: probe, rates: rateTable).first?.rawValue
+    }
+
+    func simpleTap(_ key: String) {
+        let ops = ["+", "-", "*", "/"]
+        var e = simpleExpr
+        switch key {
+        case "AC":
+            e = ""; simpleHistory = ""
+        case "⌫":
+            if e.hasSuffix(" ") { e = String(e.dropLast(3)) } else if !e.isEmpty { e.removeLast() }
+        case "=":
+            guard let r = simpleResult else { return }
+            Haptics.medium()
+            simpleHistory = DecimalEngine.prettifyOperators(e) + " ="
+            e = NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 10)).stringValue
+            simpleExpr = e
+            simpleJustEvaluated = true
+            return
+        case "±":
+            // az utolsó szám előjelét fordítja
+            if let range = e.range(of: #"-?[0-9.]+%?$"#, options: .regularExpression) {
+                let num = String(e[range])
+                e.replaceSubrange(range, with: num.hasPrefix("-") ? String(num.dropFirst()) : "-" + num)
+            }
+        case _ where ops.contains(key):
+            let trimmed = e.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { e = key == "-" ? "-" : "0 \(key) "; break }
+            if let last = trimmed.last, ops.contains(String(last)) {
+                e = String(trimmed.dropLast()).trimmingCharacters(in: .whitespaces) + " \(key) "
+            } else {
+                e = trimmed + " \(key) "
+            }
+        case ".", ",":
+            let lastNumber = e.components(separatedBy: " ").last ?? ""
+            if lastNumber.contains(".") { return }
+            if simpleJustEvaluated { e = "" }
+            e += (lastNumber.isEmpty || simpleJustEvaluated) ? "0." : "."
+        default: // számjegy, %, zárójel
+            if simpleJustEvaluated && key.first?.isNumber == true { e = "" ; simpleHistory = "" }
+            e += key
+        }
+        simpleJustEvaluated = false
+        simpleExpr = e
+    }
+
+    /// Az egyszerű számológép eredményét új sorként a szalagra teszi.
+    func sendSimpleToTape() {
+        guard let r = simpleResult else { return }
+        Haptics.success()
+        undoStack.recordSnapshot(activeSheet.lines)
+        var sheet = activeSheet
+        sheet.lines.append(TapeLine(formula: NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 10)).stringValue,
+                                    format: .currency(sheet.baseCurrency)))
+        activeSheet = sheet
+        showToast(language == .hu ? "Szalagra téve" : "Added to tape")
+    }
     var theme: AppTheme = .graphite {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "kalk.theme") }
     }
@@ -53,6 +127,15 @@ final class AppViewModel {
     var fxFeeChoice: FXFeeChoice = .none
     var fxFeeValueString: String = "1"
     var fxTimeframe: FXTimeframe = .month
+    var fxProvider: FXProvider = .revolut {
+        didSet { UserDefaults.standard.set(fxProvider.rawValue, forKey: "kalk.fxProvider") }
+    }
+    var revolutPlan: RevolutPlan = .standard {
+        didSet { UserDefaults.standard.set(revolutPlan.rawValue, forKey: "kalk.revolutPlan") }
+    }
+    /// E hónapban már átváltott összeg forintban (a Standard/Plus limithez).
+    var revolutUsedString: String = "0"
+    var bankFeeString: String = ""
     var fxChartSummary: FXChartSummary = FXChartSummary.fallback(
         from: .EUR,
         to: .HUF,
@@ -69,6 +152,8 @@ final class AppViewModel {
         let loaded = repository.loadSheets(defaultLanguage: .hu)
         self.sheets = loaded
         self.activeSheetID = loaded.first!.id
+        if let raw = UserDefaults.standard.string(forKey: "kalk.fxProvider"), let v = FXProvider(rawValue: raw) { self.fxProvider = v }
+        if let raw = UserDefaults.standard.string(forKey: "kalk.revolutPlan"), let v = RevolutPlan(rawValue: raw) { self.revolutPlan = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.theme"), let t = AppTheme(rawValue: raw) { self.theme = t }
         if let raw = UserDefaults.standard.string(forKey: "kalk.language"), let l = AppLanguage(rawValue: raw) { self.language = l }
         if let data = UserDefaults.standard.data(forKey: Self.ratesCacheKey),
@@ -438,28 +523,40 @@ final class AppViewModel {
 
     // MARK: - FX Operations (ECB Reference + Manual Rate & Fee)
 
-    var fxQuote: FXQuote {
-        let amount = Decimal(string: fxAmountString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")) ?? 0
-        let manualRate: Decimal? = fxUseManualRate
-            ? Decimal(string: fxManualRateString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
-            : nil
-        let feeVal = Decimal(string: fxFeeValueString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")) ?? 0
-        let feeMode: FXFeeMode = {
-            switch fxFeeChoice {
-            case .none: return .none
-            case .percent: return .percent(feeVal)
-            case .fixed: return .fixed(feeVal)
-            }
-        }()
+    private func dec(_ s: String) -> Decimal? {
+        Decimal(string: s.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
+    }
 
-        return FXEngine.calculate(
-            amount: amount,
-            from: fxFrom,
-            to: fxTo,
-            rateTable: rateTable,
-            manualRate: manualRate,
-            feeMode: feeMode
+    var fxAmount: Decimal { dec(fxAmountString) ?? 0 }
+
+    /// Revolut-díjak a jelenlegi összegre (csak Revolut módban értelmes).
+    var revolutFees: RevolutFeeBreakdown {
+        let amountHUF = fxAmount * rateTable.rate(from: fxFrom, to: .HUF)
+        return RevolutEstimator.fees(
+            plan: revolutPlan,
+            amount: fxAmount,
+            amountInHUF: amountHUF,
+            usedThisMonthHUF: dec(revolutUsedString) ?? 0
         )
+    }
+
+    var fxQuote: FXQuote {
+        let amount = fxAmount
+        switch fxProvider {
+        case .ecb:
+            return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable)
+        case .revolut:
+            let fee = revolutFees.total
+            return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable,
+                                      feeMode: fee > 0 ? .fixed(fee) : .none)
+        case .bank:
+            return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable,
+                                      feeMode: .percent(dec(bankFeeString) ?? 0))
+        case .manual:
+            let manual = dec(fxManualRateString)
+            return FXEngine.calculate(amount: amount, from: fxFrom, to: fxTo, rateTable: rateTable,
+                                      manualRate: (manual ?? 0) > 0 ? manual : nil)
+        }
     }
 
     func swapFXCurrencies() {

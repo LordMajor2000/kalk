@@ -136,9 +136,10 @@ struct SettingsSheetView: View {
             ("↑ ↓", hu ? "Sorok léptetése, szerkesztése" : "Step through rows"),
             ("⌘C  ⌘V", hu ? "Eredmény másolása / szám beillesztése" : "Copy result / paste number"),
             ("⌘Z  ⇧⌘Z", hu ? "Vissza / újra" : "Undo / redo"),
-            ("⌘1 ⌘2 ⌘3", hu ? "Számológép / Árfolyam / Lapok" : "Calculator / FX / Sheets"),
+            ("⌘1 ⌘2 ⌘3 ⌘4", hu ? "Számol / Szalag / Árfolyam / Lapok" : "Calc / Tape / FX / Sheets"),
             ("⌘L", hu ? "Gyors lista be/ki" : "Toggle quick list"),
             ("⌘N", hu ? "Új üres lap" : "New blank sheet"),
+            ("⌘E", hu ? "Lap másolása szövegként" : "Copy sheet as text"),
         ]
     }
 

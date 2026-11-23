@@ -36,9 +36,10 @@ struct KalkCommands: Commands {
                 .keyboardShortcut(",")
         }
         CommandMenu(vm.language == .hu ? "Nézet" : "Mode") {
-            Button(vm.l10n.tabCalculator) { vm.mode = .calculator }.keyboardShortcut("1")
-            Button(vm.l10n.tabFX) { vm.mode = .fx }.keyboardShortcut("2")
-            Button(vm.l10n.tabSheets) { vm.mode = .sheets }.keyboardShortcut("3")
+            Button(vm.l10n.tabSimple) { vm.mode = .simple }.keyboardShortcut("1")
+            Button(vm.l10n.tabCalculator) { vm.mode = .calculator }.keyboardShortcut("2")
+            Button(vm.l10n.tabFX) { vm.mode = .fx }.keyboardShortcut("3")
+            Button(vm.l10n.tabSheets) { vm.mode = .sheets }.keyboardShortcut("4")
             Divider()
             Button(vm.l10n.quickList) {
                 vm.mode = .calculator

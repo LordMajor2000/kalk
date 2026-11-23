@@ -21,9 +21,6 @@ struct FXView: View {
 
         ScrollView {
             VStack(spacing: 12) {
-                // Ultra-Modern Trading Terminal Chart Card
-                tradingChartCard
-
                 // Stacked Send / Receive Cards with Swap Button
                 ZStack {
                     VStack(spacing: 8) {
@@ -38,114 +35,75 @@ struct FXView: View {
                             TextField("0", text: $vm.fxAmountString)
                                 .decimalKeyboard()
                                 .multilineTextAlignment(.trailing)
-                                .font(.system(size: 26, weight: .bold, design: .monospaced))
+                                .font(.system(size: 32, weight: .bold, design: .monospaced))
                                 .monospacedDigit()
                                 .foregroundStyle(p.ink)
                         }
                         .padding(14)
                         .background(p.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(p.border, lineWidth: 1))
+                        .overlay(alignment: .bottom) {
+                    Button {
+                                withAnimation(.spring(response: 0.5, dampingFraction: 0.62)) {
+                                    swapTurn += 180
+                                    vm.swapFXCurrencies()
+                                }
+                            } label: {
+                                Image(systemName: "arrow.up.arrow.down")
+                                    .rotationEffect(.degrees(swapTurn))
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(p.accentInk)
+                                    .frame(width: 34, height: 34)
+                                    .background(p.accent, in: Circle())
+                                    .overlay(Circle().stroke(p.background, lineWidth: 3))
+                                    .shadow(color: p.accent.opacity(0.4), radius: 8, y: 3)
+                            }
+                            .buttonStyle(KeyPressStyle(pressedScale: 0.85))
+                            .offset(y: 21)
+                        }
+                        .zIndex(1)
+                        .padding(.bottom, 6)
 
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(vm.l10n.fxReceive)
-                                    .font(.system(size: 11, weight: .medium))
+                        // Eredmény-kártya: a lényeg NAGYBAN
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(vm.l10n.fxYouGet.uppercased())
+                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .tracking(1)
                                     .foregroundStyle(p.inkMuted)
+                                Spacer()
                                 currencyPicker(selection: $vm.fxTo)
                             }
-                            Spacer()
                             Text(Formatting.formatCurrency(quote.netTargetAmount, currency: quote.targetCurrency, decimalSeparator: sep))
-                                .font(.system(size: 26, weight: .bold, design: .monospaced))
+                                .font(.system(size: 42, weight: .bold, design: .monospaced))
                                 .monospacedDigit()
                                 .foregroundStyle(p.accent)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                                .minimumScaleFactor(0.5)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentTransition(.numericText())
                                 .animation(.spring(response: 0.32, dampingFraction: 0.82), value: quote.netTargetAmount)
+                            HStack(spacing: 14) {
+                                statPill(vm.l10n.fxFeeTotal,
+                                         quote.feeInSource > 0 ? Formatting.formatCurrency(quote.feeInSource, currency: quote.sourceCurrency, decimalSeparator: sep) : "0",
+                                         color: quote.feeInSource > 0 ? p.warning : p.positive)
+                                statPill(vm.l10n.fxEffectiveRate,
+                                         "1 \(quote.sourceCurrency.rawValue) = \(Formatting.formatDecimal(quote.effectiveRate, scale: quote.targetCurrency == .HUF ? 2 : 4, decimalSeparator: sep))",
+                                         color: p.ink)
+                            }
                         }
-                        .padding(14)
-                        .background(p.surfaceElevated, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(p.borderStrong, lineWidth: 1))
+                        .padding(16)
+                        .background(p.surfaceElevated, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(p.accent.opacity(0.35), lineWidth: 1))
                     }
 
-                    Button {
-                        withAnimation(.spring(response: 0.5, dampingFraction: 0.62)) {
-                            swapTurn += 180
-                            vm.swapFXCurrencies()
-                        }
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down")
-                            .rotationEffect(.degrees(swapTurn))
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(p.accentInk)
-                            .frame(width: 34, height: 34)
-                            .background(p.accent, in: Circle())
-                            .overlay(Circle().stroke(p.background, lineWidth: 3))
-                            .shadow(color: p.accent.opacity(0.4), radius: 8, y: 3)
-                    }
-                    .buttonStyle(KeyPressStyle(pressedScale: 0.85))
+
                 }
 
-                // Custom Rate & Manual Fee Controls
-                VStack(spacing: 10) {
-                    Toggle(isOn: $vm.fxUseManualRate) {
-                        Text(vm.l10n.fxManualRate)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(p.ink)
-                    }
-                    .tint(p.accent)
+                providerPanel
 
-                    if vm.fxUseManualRate {
-                        HStack {
-                            Text("1 \(vm.fxFrom.rawValue) =")
-                                .font(.system(size: 13, weight: .medium, design: .monospaced))
-                                .foregroundStyle(p.inkSecondary)
-                            TextField(
-                                Formatting.formatDecimal(vm.rateTable.rate(from: vm.fxFrom, to: vm.fxTo), scale: 4, decimalSeparator: sep),
-                                text: $vm.fxManualRateString
-                            )
-                            .decimalKeyboard()
-                            .multilineTextAlignment(.trailing)
-                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(p.background, in: RoundedRectangle(cornerRadius: 8))
-                            Text(vm.fxTo.rawValue)
-                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(p.inkSecondary)
-                        }
-                    }
-
-                    Picker("", selection: $vm.fxFeeChoice) {
-                        Text(vm.l10n.fxFeeNone).tag(FXFeeChoice.none)
-                        Text(vm.l10n.fxFeePercent).tag(FXFeeChoice.percent)
-                        Text(vm.l10n.fxFeeFixed).tag(FXFeeChoice.fixed)
-                    }
-                    .pickerStyle(.segmented)
-
-                    if vm.fxFeeChoice != .none {
-                        HStack {
-                            Text(vm.l10n.fxFeeRow)
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(p.inkSecondary)
-                            Spacer()
-                            TextField("0", text: $vm.fxFeeValueString)
-                                .decimalKeyboard()
-                                .multilineTextAlignment(.trailing)
-                                .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                                .frame(width: 90)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(p.background, in: RoundedRectangle(cornerRadius: 8))
-                            Text(vm.fxFeeChoice == .percent ? "%" : vm.fxFrom.rawValue)
-                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(p.inkSecondary)
-                        }
-                    }
-                }
-                .padding(14)
-                .background(p.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(p.border, lineWidth: 1))
+                // Árfolyam-grafikon (másodlagos információ, ezért lent)
+                tradingChartCard
 
                 // Insert Frozen Rate into Tape
                 Button {
@@ -165,6 +123,120 @@ struct FXView: View {
         .onChange(of: vm.fxFrom) { _, _ in vm.reloadFXChartImmediate() }
         .onChange(of: vm.fxTo) { _, _ in vm.reloadFXChartImmediate() }
         .task { await vm.fetchLiveFXChart() }
+    }
+
+    // MARK: - Szolgáltató / díj panel
+
+    private func statPill(_ label: String, _ value: String, color: Color) -> some View {
+        let p = vm.palette
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(p.inkMuted)
+            Text(value)
+                .font(.system(size: 14, weight: .bold, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .contentTransition(.numericText())
+                .animation(.snappy, value: value)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private var providerPanel: some View {
+        let p = vm.palette
+        let sep = vm.language == .hu ? "," : "."
+        let providers: [(FXProvider, String)] = [
+            (.revolut, vm.l10n.fxProviderRevolut),
+            (.ecb, vm.l10n.fxProviderECB),
+            (.bank, vm.l10n.fxProviderBank),
+            (.manual, vm.l10n.fxProviderManual),
+        ]
+        return VStack(alignment: .leading, spacing: 12) {
+            SlidingSegment(items: providers, selection: $vm.fxProvider, palette: p)
+
+            Group {
+                switch vm.fxProvider {
+                case .revolut:
+                    let fees = vm.revolutFees
+                    VStack(alignment: .leading, spacing: 10) {
+                        SlidingSegment(items: RevolutPlan.allCases.map { ($0, $0.name) }, selection: $vm.revolutPlan, palette: p)
+                        HStack(spacing: 8) {
+                            Circle().fill(fees.isWeekend ? p.warning : p.positive).frame(width: 8, height: 8)
+                                .shadow(color: (fees.isWeekend ? p.warning : p.positive).opacity(0.6), radius: 4)
+                            Text(fees.isWeekend
+                                 ? "\(vm.l10n.fxWeekendNow): +\(Formatting.formatDecimal(vm.revolutPlan.weekendPercent, scale: 1, decimalSeparator: sep))%"
+                                 : vm.l10n.fxWeekdayNow)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(p.ink)
+                        }
+                        if let limit = vm.revolutPlan.monthlyLimitHUF {
+                            HStack {
+                                Text(vm.l10n.fxUsedThisMonth)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(p.inkSecondary)
+                                Spacer()
+                                fieldBox(text: $vm.revolutUsedString, unit: "Ft", width: 110)
+                            }
+                            Text("Limit: \(Formatting.formatCurrency(limit, currency: .HUF, decimalSeparator: sep))/hó · \(vm.l10n.fxOverLimit): +\(Formatting.formatDecimal(vm.revolutPlan.overLimitPercent, scale: 1, decimalSeparator: sep))%"
+                                 + (fees.excessHUF > 0 ? " (\(Formatting.formatCurrency(fees.excessHUF, currency: .HUF, decimalSeparator: sep)))" : ""))
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(fees.excessHUF > 0 ? p.warning : p.inkMuted)
+                        }
+                        Text(vm.l10n.fxRevolutNote)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(p.inkMuted)
+                    }
+                case .ecb:
+                    Text(vm.l10n.fxECBDisclaimer)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(p.inkMuted)
+                case .bank:
+                    HStack {
+                        Text(vm.l10n.fxBankHint)
+                            .font(.system(size: 12))
+                            .foregroundStyle(p.inkSecondary)
+                        Spacer()
+                        fieldBox(text: $vm.bankFeeString, unit: "%", width: 70)
+                    }
+                case .manual:
+                    HStack {
+                        Text("1 \(vm.fxFrom.rawValue) =")
+                            .font(.system(size: 13, weight: .medium, design: .monospaced))
+                            .foregroundStyle(p.inkSecondary)
+                        Spacer()
+                        fieldBox(text: $vm.fxManualRateString, unit: vm.fxTo.rawValue, width: 110,
+                                 placeholder: Formatting.formatDecimal(vm.rateTable.rate(from: vm.fxFrom, to: vm.fxTo), scale: 4, decimalSeparator: sep))
+                    }
+                }
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+            .id(vm.fxProvider)
+        }
+        .animation(.spring(response: 0.38, dampingFraction: 0.85), value: vm.fxProvider)
+        .padding(14)
+        .background(p.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(p.border, lineWidth: 1))
+    }
+
+    private func fieldBox(text: Binding<String>, unit: String, width: CGFloat, placeholder: String = "0") -> some View {
+        let p = vm.palette
+        return HStack(spacing: 6) {
+            TextField(placeholder, text: text)
+                .decimalKeyboard()
+                .multilineTextAlignment(.trailing)
+                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .foregroundStyle(p.ink)
+                .frame(width: width)
+            Text(unit)
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundStyle(p.inkMuted)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(p.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(p.border, lineWidth: 1))
     }
 
     // MARK: - Trading Terminal Chart Card

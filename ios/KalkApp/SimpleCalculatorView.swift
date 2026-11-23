@@ -1,0 +1,221 @@
+import SwiftUI
+import KalkCore
+
+/// A „kurva egyszerű” oldal: óriási szám, nagy gombok, semmi más.
+struct SimpleCalculatorView: View {
+    @Bindable var vm: AppViewModel
+    @State private var flashKey: String?
+    @State private var popTick = 0
+    @State private var copyTick = 0
+    @FocusState private var focused: Bool
+
+    private var decimalSymbol: String { vm.language == .hu ? "," : "." }
+
+    /// Szám formázása: ezres tagolás, max. 10 tizedes, levágott nullák.
+    private func pretty(_ d: Decimal) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.groupingSeparator = "\u{202F}"
+        f.decimalSeparator = decimalSymbol
+        f.maximumFractionDigits = 10
+        f.minimumFractionDigits = 0
+        return f.string(from: NSDecimalNumber(decimal: d)) ?? "0"
+    }
+
+    private var bigText: String {
+        if let r = vm.simpleResult { return pretty(r) }
+        return vm.simpleExpr.isEmpty ? "0" : "…"
+    }
+
+    private var exprText: String {
+        if vm.simpleJustEvaluated { return "" }
+        let e = DecimalEngine.prettifyOperators(vm.simpleExpr).replacingOccurrences(of: ".", with: decimalSymbol)
+        return e
+    }
+
+    var body: some View {
+        let p = vm.palette
+        GeometryReader { geo in
+            let spacing: CGFloat = 12
+            let keyW = min((geo.size.width - 32 - spacing * 3) / 4, 96)
+            let keyH = min(keyW * 0.86, (geo.size.height * 0.62 - spacing * 4) / 5)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 8)
+
+                // Kijelző
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(vm.simpleHistory.isEmpty ? " " : vm.simpleHistory.replacingOccurrences(of: ".", with: decimalSymbol))
+                        .font(.system(size: 17, weight: .medium, design: .monospaced))
+                        .foregroundStyle(p.inkMuted)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                    Text(exprText.isEmpty ? " " : exprText)
+                        .font(.system(size: 24, weight: .medium, design: .monospaced))
+                        .foregroundStyle(p.inkSecondary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.5)
+                        .multilineTextAlignment(.trailing)
+                        .animation(.snappy(duration: 0.15), value: exprText)
+                    Button {
+                        copyTick += 1
+                        vm.copyToClipboard(bigText)
+                    } label: {
+                        Text(bigText)
+                            .font(.system(size: 96, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(p.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.28)
+                            .contentTransition(.numericText())
+                            .animation(.spring(response: 0.3, dampingFraction: 0.82), value: bigText)
+                            .keyframeAnimator(initialValue: 1.0, trigger: popTick) { v, s in
+                                v.scaleEffect(s, anchor: .trailing)
+                            } keyframes: { _ in
+                                SpringKeyframe(1.08, duration: 0.12)
+                                SpringKeyframe(1.0, duration: 0.4, spring: .bouncy)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(bigText)
+
+                    HStack(spacing: 8) {
+                        Spacer()
+                        smallAction(copyTick > 0 ? "checkmark" : "square.on.square", vm.l10n.copy) {
+                            copyTick += 1
+                            vm.copyToClipboard(bigText)
+                        }
+                        .symbolEffect(.bounce, value: copyTick)
+                        smallAction("text.append", vm.language == .hu ? "Szalagra" : "To tape") {
+                            vm.sendSimpleToTape()
+                        }
+                        .disabled(vm.simpleResult == nil)
+                        .opacity(vm.simpleResult == nil ? 0.35 : 1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 18)
+
+                // Billentyűzet
+                let rows: [[String]] = [
+                    ["AC", "±", "%", "/"],
+                    ["7", "8", "9", "*"],
+                    ["4", "5", "6", "-"],
+                    ["1", "2", "3", "+"],
+                    ["0", ".", "="],
+                ]
+                VStack(spacing: spacing) {
+                    ForEach(rows, id: \.self) { row in
+                        HStack(spacing: spacing) {
+                            ForEach(row, id: \.self) { k in
+                                key(k, width: k == "0" ? keyW * 2 + spacing : keyW, height: keyH)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 16)
+            }
+        }
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onAppear { focused = true }
+        .onKeyPress(phases: .down) { press in handleKey(press) }
+    }
+
+    private func smallAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        let p = vm.palette
+        return Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 11, weight: .bold))
+                    .contentTransition(.symbolEffect(.replace))
+                Text(label).font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(p.inkSecondary)
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(p.surface, in: Capsule())
+            .overlay(Capsule().stroke(p.border, lineWidth: 1))
+        }
+        .buttonStyle(PressStyle(scale: 0.92))
+    }
+
+    private func label(for k: String) -> String {
+        switch k {
+        case "/": return "÷"
+        case "*": return "×"
+        case "-": return "−"
+        case ".": return decimalSymbol
+        case "AC": return vm.simpleExpr.isEmpty ? "AC" : "C"
+        default: return k
+        }
+    }
+
+    @ViewBuilder
+    private func key(_ k: String, width: CGFloat, height: CGFloat) -> some View {
+        let p = vm.palette
+        let isOp = ["/", "*", "-", "+"].contains(k)
+        let isEq = k == "="
+        let isFn = ["AC", "±", "%"].contains(k)
+        let lit = flashKey == k
+        let bg: Color = isEq ? p.accent : (isOp ? p.accentSoft : (isFn ? p.keyFn : p.key))
+        let fg: Color = isEq ? p.accentInk : (isOp ? p.accent : (isFn ? p.inkSecondary : p.ink))
+
+        Button {
+            tap(k)
+        } label: {
+            Text(label(for: k))
+                .font(.system(size: isFn ? 26 : 34, weight: isEq || isOp ? .semibold : .medium, design: .rounded))
+                .foregroundStyle(fg)
+                .frame(width: width, height: height)
+                .background(bg, in: RoundedRectangle(cornerRadius: height * 0.32, style: .continuous))
+                .shadow(color: isEq ? p.accent.opacity(0.35) : .clear, radius: 12, y: 5)
+        }
+        .buttonStyle(KeyPressStyle())
+        .scaleEffect(lit ? 0.92 : 1)
+        .brightness(lit ? 0.08 : 0)
+        .animation(.spring(response: 0.2, dampingFraction: 0.5), value: lit)
+    }
+
+    private func tap(_ k: String) {
+        if k == "=" { popTick += 1 }
+        vm.simpleTap(k)
+    }
+
+    private func flash(_ k: String) {
+        flashKey = k
+        Task {
+            try? await Task.sleep(for: .milliseconds(130))
+            if flashKey == k { flashKey = nil }
+        }
+    }
+
+    /// Billentyűzet: számok, + − × ÷ (x és : is), % , . Enter/=, ⌫, Esc/Del, ⌘C, ⌘V.
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        let ch = press.characters.lowercased()
+        if press.modifiers.contains(.command) {
+            if ch == "c" { copyTick += 1; vm.copyToClipboard(bigText); return .handled }
+            if ch == "v", let raw = Pasteboard.read() {
+                let cleaned = raw.replacingOccurrences(of: "\u{202F}", with: "").replacingOccurrences(of: " ", with: "")
+                    .replacingOccurrences(of: ",", with: ".").filter { "0123456789.".contains($0) }
+                cleaned.forEach { vm.simpleTap(String($0)) }
+                return .handled
+            }
+            if press.key == .delete { flash("AC"); vm.simpleTap("AC"); return .handled }
+            return .ignored
+        }
+        switch press.key {
+        case .return: flash("="); tap("="); return .handled
+        case .delete: vm.simpleTap("⌫"); return .handled
+        case .escape, .deleteForward: flash("AC"); vm.simpleTap("AC"); return .handled
+        default: break
+        }
+        let map: [String: String] = ["x": "*", "*": "*", ":": "/", "/": "/", "+": "+", "-": "-", "%": "%",
+                                     ",": ".", ".": ".", "=": "=", "(": "(", ")": ")"]
+        if let k = map[ch] { flash(k); tap(k); return .handled }
+        if ch.count == 1, ch.first!.isNumber { flash(ch); tap(ch); return .handled }
+        return .ignored
+    }
+}

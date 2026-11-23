@@ -7,15 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01E88E5E12531B5386A44474 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51897B17118CCA6A2995A038 /* Export.swift */; };
 		041CA4048E3E444DFAA85982 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD468D68E4DBB2F1C2F8E25D /* Strings.swift */; };
 		136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */; };
 		1ED5FFAD56710DE19EE49E73 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD468D68E4DBB2F1C2F8E25D /* Strings.swift */; };
 		1FB270301B2832B2EA0A413F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
 		234FCA0D2711CDBD1CC77EB2 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */; };
+		27C55B571C418345C17B622D /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
 		2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		2F043D62734B0E4695C9635E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
 		447F93CB877674D30006875F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E397440DF4EAA992E22C1C /* Theme.swift */; };
 		452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
+		5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
 		65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
 		70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
 		7B010C019FE93451A785F338 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
@@ -26,6 +29,7 @@
 		8E41227A5FA9BDEAA8A45EDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
 		AF1B86E5ECB4E68ADAE4C31B /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 32A51C630B112CC05628CE1B /* KalkCore */; };
 		CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E439E6EA3A028F0EE415E /* Platform.swift */; };
+		EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51897B17118CCA6A2995A038 /* Export.swift */; };
 		ECEE34CD4CC272B677AEF16A /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E439E6EA3A028F0EE415E /* Platform.swift */; };
 		EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */; };
 		F5EEC11C010349C637AABA67 /* KalkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */; };
@@ -38,8 +42,10 @@
 		202E439E6EA3A028F0EE415E /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		43425E4DCCAC48C700797D7F /* KALK-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KALK-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4FBA8E8AA0DFBC6F163017A1 /* KALK.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KALK.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		51897B17118CCA6A2995A038 /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
 		5E1C6C7BA05A331ECFE6EE2A /* KalkCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KalkCore; path = KalkCore; sourceTree = SOURCE_ROOT; };
 		7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
+		80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpleCalculatorView.swift; sourceTree = "<group>"; };
 		95E397440DF4EAA992E22C1C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A5199E04B1112CDF70B2A943 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		BD468D68E4DBB2F1C2F8E25D /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
@@ -103,11 +109,13 @@
 				E12FF935C5CE3E484AB86F73 /* Assets.xcassets */,
 				F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */,
 				A5199E04B1112CDF70B2A943 /* ContentView.swift */,
+				51897B17118CCA6A2995A038 /* Export.swift */,
 				1BC4857D32E2E146652CEEF7 /* FXView.swift */,
 				C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */,
 				202E439E6EA3A028F0EE415E /* Platform.swift */,
 				E988EECE652B7A4E4C74570C /* SettingsSheetView.swift */,
 				C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */,
+				80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */,
 				BD468D68E4DBB2F1C2F8E25D /* Strings.swift */,
 				95E397440DF4EAA992E22C1C /* Theme.swift */,
 			);
@@ -218,11 +226,13 @@
 				452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */,
 				FFEA793F1C7995DB8C7440EC /* CalculatorView.swift in Sources */,
 				2F043D62734B0E4695C9635E /* ContentView.swift in Sources */,
+				EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */,
 				FA54BB9FB2D9F396062A66FF /* FXView.swift in Sources */,
 				F5EEC11C010349C637AABA67 /* KalkApp.swift in Sources */,
 				ECEE34CD4CC272B677AEF16A /* Platform.swift in Sources */,
 				234FCA0D2711CDBD1CC77EB2 /* SettingsSheetView.swift in Sources */,
 				7B010C019FE93451A785F338 /* SheetsView.swift in Sources */,
+				27C55B571C418345C17B622D /* SimpleCalculatorView.swift in Sources */,
 				1ED5FFAD56710DE19EE49E73 /* Strings.swift in Sources */,
 				8ACC89E7E1AA4665D7F63FA6 /* Theme.swift in Sources */,
 			);
@@ -235,11 +245,13 @@
 				2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */,
 				EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */,
 				65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */,
+				01E88E5E12531B5386A44474 /* Export.swift in Sources */,
 				83F504FD9B64D817B7050F43 /* FXView.swift in Sources */,
 				8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */,
 				CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */,
 				136BD7D3E5AE03FD86F21D13 /* SettingsSheetView.swift in Sources */,
 				70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */,
+				5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */,
 				041CA4048E3E444DFAA85982 /* Strings.swift in Sources */,
 				447F93CB877674D30006875F /* Theme.swift in Sources */,
 			);

@@ -179,3 +179,43 @@ final class TemplateCatalogTests: XCTestCase {
         XCTAssertNil(QuickEntry.parse("csak szöveg"))
     }
 }
+
+final class RevolutAndExportTests: XCTestCase {
+    private func ny(_ s: String) -> Date {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        f.timeZone = TimeZone(identifier: "America/New_York")
+        return f.date(from: s)!
+    }
+
+    func testWeekendWindowNewYorkTime() {
+        // 2026-11-27 péntek
+        XCTAssertFalse(RevolutPlan.isWeekendWindow(ny("2026-11-27 16:59")))
+        XCTAssertTrue(RevolutPlan.isWeekendWindow(ny("2026-11-27 17:00")))
+        XCTAssertTrue(RevolutPlan.isWeekendWindow(ny("2026-11-28 12:00")))
+        XCTAssertTrue(RevolutPlan.isWeekendWindow(ny("2026-11-29 17:59")))
+        XCTAssertFalse(RevolutPlan.isWeekendWindow(ny("2026-11-29 18:00")))
+    }
+
+    func testStandardOverLimitOnlyOnExcess() {
+        // 1000 EUR ≈ 373 550 Ft, Standard limit 350 000, már 0 felhasználva → 23 550 Ft felett 1%
+        let f = RevolutEstimator.fees(plan: .standard, amount: 1000, amountInHUF: 373_550, usedThisMonthHUF: 0, at: ny("2026-11-25 10:00"))
+        XCTAssertFalse(f.isWeekend)
+        XCTAssertEqual(f.excessHUF, 23_550)
+        XCTAssertEqual(DecimalEngine.round(f.overLimitFee, scale: 2), Decimal(string: "0.63")!)
+        XCTAssertEqual(f.weekendFee, 0)
+    }
+
+    func testPlusWeekendFee() {
+        let f = RevolutEstimator.fees(plan: .plus, amount: 200, amountInHUF: 74_710, usedThisMonthHUF: 0, at: ny("2026-11-28 10:00"))
+        XCTAssertEqual(f.weekendFee, 1) // 0,5% × 200
+        XCTAssertEqual(f.overLimitFee, 0)
+    }
+
+    func testCSVExportHungarian() {
+        let sheet = SheetTemplate.inventory.makeSheet(currency: .HUF, vatRate: 27, language: .hu)
+        let csv = SheetExport.csv(sheet, evaluated: DecimalEngine.evaluate(sheet: sheet), language: .hu)
+        XCTAssertTrue(csv.contains("1;Liszt (kg);25 × 320;8000;HUF"))
+        XCTAssertTrue(csv.contains("Készletérték (nettó);sum;61960;HUF"))
+    }
+}

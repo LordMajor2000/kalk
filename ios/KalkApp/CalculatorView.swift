@@ -51,6 +51,8 @@ struct CalculatorView: View {
                 }
                 .foregroundStyle(p.inkSecondary)
 
+                ExportMenu(vm: vm)
+
                 // Gyors lista mód kapcsoló
                 Button {
                     Haptics.light()
@@ -184,7 +186,7 @@ struct CalculatorView: View {
                     .foregroundStyle(p.inkMuted)
                 Spacer()
                 Text(totalText)
-                    .font(.system(size: 30, weight: .bold, design: .monospaced))
+                    .font(.system(size: 40, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(p.ink)
                     .contentTransition(.numericText())
@@ -275,6 +277,10 @@ struct CalculatorView: View {
             default: break
             }
             if press.key == .delete { flash("AC"); vm.clearFormulaOnly(); return .handled }
+            if ch == "e" {
+                vm.copyToClipboard(SheetExport.text(vm.activeSheet, evaluated: vm.evaluatedLines, language: vm.language))
+                return .handled
+            }
             return .ignored
         }
 
@@ -375,7 +381,7 @@ struct CalculatorView: View {
             Spacer(minLength: 4)
 
             Text(formattedVal)
-                .font(.system(size: isHighlight ? 15 : 14, weight: isHighlight ? .bold : .semibold, design: .monospaced))
+                .font(.system(size: isHighlight ? 19 : 15, weight: isHighlight ? .bold : .semibold, design: .monospaced))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(.snappy, value: formattedVal)
@@ -482,7 +488,7 @@ struct CalculatorView: View {
                     vm.copyToClipboard(heroText)
                 } label: {
                     Text(heroText)
-                        .font(.system(size: 34, weight: .bold, design: .monospaced))
+                        .font(.system(size: 44, weight: .bold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(p.ink)
                         .lineLimit(1)

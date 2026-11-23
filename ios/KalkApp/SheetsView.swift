@@ -144,7 +144,7 @@ struct SheetsView: View {
                     .foregroundStyle(p.ink)
                 Spacer()
                 Text(totalText)
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .font(.system(size: 20, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(p.accent)
             }

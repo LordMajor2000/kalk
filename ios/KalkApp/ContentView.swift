@@ -15,6 +15,7 @@ struct ContentView: View {
                 // Top Mode Switcher Bar: Számológép · Árfolyam · Lapok + Settings
                 HStack(spacing: 8) {
                     HStack(spacing: 2) {
+                        modeButton(.simple, title: vm.l10n.tabSimple)
                         modeButton(.calculator, title: vm.l10n.tabCalculator)
                         modeButton(.fx, title: vm.l10n.tabFX)
                         modeButton(.sheets, title: vm.l10n.tabSheets, badge: vm.sheets.count)
@@ -51,6 +52,8 @@ struct ContentView: View {
                 // Active Mode View
                 Group {
                     switch vm.mode {
+                    case .simple:
+                        SimpleCalculatorView(vm: vm)
                     case .calculator:
                         CalculatorView(vm: vm)
                     case .fx:
