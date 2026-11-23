@@ -188,6 +188,24 @@ struct SheetsView: View {
                     }
                     .buttonStyle(PressStyle(scale: 0.94))
 
+                    Button { Haptics.light(); vm.showAIImport = true } label: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(p.accent)
+                            Spacer()
+                            Text(hu ? "Fotóból / AI" : "From photo / AI")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(p.ink)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .padding(14)
+                        .frame(width: 118, height: 104, alignment: .leading)
+                        .background(p.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    }
+                    .buttonStyle(PressStyle(scale: 0.94))
+
                     ForEach(featured) { tpl in
                         Button { vm.createSheet(from: tpl) } label: {
                             VStack(alignment: .leading, spacing: 0) {

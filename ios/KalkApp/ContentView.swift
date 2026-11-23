@@ -98,6 +98,12 @@ struct ContentView: View {
         .menuIndicator(.hidden)
         .animation(.spring(response: 0.42, dampingFraction: 0.84), value: vm.mode)
         .animation(.easeInOut(duration: 0.35), value: vm.theme)
+        .sheet(isPresented: $vm.showAIImport) {
+            AIImportView(vm: vm)
+                .buttonStyle(.plain)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $vm.showSettings) {
             SettingsSheetView(vm: vm)
                 .buttonStyle(.plain)

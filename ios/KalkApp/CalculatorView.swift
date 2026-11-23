@@ -67,6 +67,20 @@ struct CalculatorView: View {
 
                 Spacer(minLength: 4)
 
+                // AI beolvasás (fotó / utasítás)
+                Button {
+                    Haptics.light()
+                    vm.showAIImport = true
+                } label: {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(p.accent)
+                        .frame(width: 30, height: 26)
+                        .background(p.accentSoft, in: Capsule())
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
+                .accessibilityLabel(vm.language == .hu ? "AI beolvasás" : "AI import")
+
                 // Gyors lista mód kapcsoló
                 Button {
                     Haptics.light()
@@ -222,6 +236,19 @@ struct CalculatorView: View {
                     .submitLabel(.next)
                     .autocorrectionDisabled()
                     .onSubmit { submitQuick() }
+                Button {
+                    vm.aiPrefillInstruction = quickText
+                    quickText = ""
+                    vm.showAIImport = true
+                } label: {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(p.accent)
+                        .frame(width: 36, height: 32)
+                        .background(p.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(KeyPressStyle(pressedScale: 0.88))
+                .accessibilityLabel(vm.language == .hu ? "AI-val" : "With AI")
                 Button { submitQuick() } label: {
                     Image(systemName: "return")
                         .font(.system(size: 13, weight: .bold))

@@ -6,6 +6,7 @@ struct SettingsSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Namespace private var ns
     @State private var refreshSpin = 0.0
+    @State private var apiKeyDraft = ""
 
     var body: some View {
         let p = vm.palette
@@ -64,6 +65,55 @@ struct SettingsSheetView: View {
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
                     }
                     .buttonStyle(PressStyle())
+                }
+
+                section(vm.language == .hu ? "AI (saját Anthropic-kulcs)" : "AI (your Anthropic key)") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            Circle().fill(vm.hasAIKey ? p.positive : p.inkMuted).frame(width: 8, height: 8)
+                            Text(vm.hasAIKey
+                                 ? (vm.language == .hu ? "Kulcs elmentve ezen az eszközön" : "Key saved on this device")
+                                 : (vm.language == .hu ? "Nincs kulcs" : "No key"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(p.ink)
+                            Spacer()
+                            if vm.hasAIKey {
+                                Button(vm.language == .hu ? "Törlés" : "Remove") { vm.saveAIKey("") }
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(p.danger)
+                            }
+                        }
+                        HStack(spacing: 8) {
+                            SecureField("sk-ant-…", text: $apiKeyDraft)
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 14, design: .monospaced))
+                                .autocorrectionDisabled()
+                                .padding(10)
+                                .background(p.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            Button {
+                                vm.saveAIKey(apiKeyDraft)
+                                apiKeyDraft = ""
+                            } label: {
+                                Text(vm.language == .hu ? "Mentés" : "Save")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(p.accentInk)
+                                    .padding(.horizontal, 14).frame(height: 38)
+                                    .background(p.accent, in: Capsule())
+                            }
+                            .buttonStyle(PressStyle())
+                            .disabled(apiKeyDraft.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                        SlidingSegment(items: AIModel.allCases.map { ($0, $0 == .opus ? "Opus 5.5" : "Haiku 5.5") },
+                                       selection: $vm.aiModel, palette: p)
+                        Text(vm.aiModel.title(vm.language) + (vm.language == .hu
+                             ? ". Kulcsot a console.anthropic.com oldalon kérhetsz; a költség a kulcs gazdájánál jelentkezik. A kulcs nem szinkronizálódik iCloudba."
+                             : ". Get a key at console.anthropic.com; usage is billed to the key owner. The key is never synced."))
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(p.inkMuted)
+                    }
+                    .padding(12)
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
                 }
 
                 #if os(macOS)

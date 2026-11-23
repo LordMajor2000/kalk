@@ -188,6 +188,71 @@ final class AppViewModel {
     var defaultVAT: Decimal = 27 {
         didSet { UserDefaults.standard.set(NSDecimalNumber(decimal: defaultVAT).stringValue, forKey: "kalk.defaultVAT") }
     }
+    // MARK: AI (saját Anthropic-kulcs)
+    var aiModel: AIModel = .opus {
+        didSet { UserDefaults.standard.set(aiModel.rawValue, forKey: "kalk.aiModel") }
+    }
+    var hasAIKey: Bool = KeyStore.read()?.isEmpty == false
+    var aiBusy = false
+    var aiError: String?
+    var aiDraft: AIDraft?
+    var showAIImport = false
+    var aiPrefillInstruction = ""
+
+    func saveAIKey(_ key: String) {
+        let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if k.isEmpty { KeyStore.delete() } else { KeyStore.save(k) }
+        hasAIKey = KeyStore.read()?.isEmpty == false
+        showToast(hasAIKey ? (language == .hu ? "API-kulcs elmentve" : "API key saved") : (language == .hu ? "API-kulcs törölve" : "API key removed"))
+    }
+
+    /// Fotó és/vagy utasítás → tervezet (a szalagra csak jóváhagyás után kerül).
+    func runAI(imageData: Data?, instruction: String) async {
+        guard let key = KeyStore.read(), !key.isEmpty else {
+            aiError = AIError.missingKey.errorDescription
+            return
+        }
+        aiBusy = true
+        aiError = nil
+        aiDraft = nil
+        defer { aiBusy = false }
+        let jpeg = imageData.flatMap { ImagePrep.jpeg(from: $0) }
+        do {
+            let draft = try await ClaudeAI.draft(
+                apiKey: key, model: aiModel, imageJPEG: jpeg, instruction: instruction,
+                currency: activeSheet.baseCurrency, vatRate: activeSheet.vatRate, language: language
+            )
+            aiDraft = draft
+            Haptics.success()
+        } catch {
+            aiError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            Haptics.medium()
+        }
+    }
+
+    /// Jóváhagyott tervezet → szalag (új lapként vagy a mostanihoz).
+    func applyAIDraft(_ draft: AIDraft, asNewSheet: Bool) {
+        let lines = ClaudeAI.tapeLines(from: draft, currency: activeSheet.baseCurrency)
+        guard !lines.isEmpty else { return }
+        Haptics.success()
+        if asNewSheet {
+            let sheet = CalcSheet(title: draft.title.isEmpty ? (language == .hu ? "AI lap" : "AI sheet") : draft.title,
+                                  baseCurrency: activeSheet.baseCurrency, vatRate: activeSheet.vatRate, lines: lines)
+            sheets.insert(sheet, at: 0)
+            activeSheetID = sheet.id
+            undoStack.reset()
+            repository.saveSheets(sheets)
+        } else {
+            undoStack.recordSnapshot(activeSheet.lines)
+            var sheet = activeSheet
+            sheet.lines.append(contentsOf: lines)
+            activeSheet = sheet
+        }
+        editingLineID = nil
+        aiDraft = nil
+        mode = .calculator
+    }
+
     var revolutPlan: RevolutPlan = .standard {
         didSet { UserDefaults.standard.set(revolutPlan.rawValue, forKey: "kalk.revolutPlan") }
     }
@@ -216,6 +281,7 @@ final class AppViewModel {
         if let data = UserDefaults.standard.data(forKey: "kalk.simpleLog"),
            let log = try? JSONDecoder().decode([SimpleLogItem].self, from: data) { self.simpleLog = log }
         if let raw = UserDefaults.standard.string(forKey: "kalk.defaultVAT"), let v = Decimal(string: raw) { self.defaultVAT = v }
+        if let raw = UserDefaults.standard.string(forKey: "kalk.aiModel"), let m = AIModel(rawValue: raw) { self.aiModel = m }
         if let raw = UserDefaults.standard.string(forKey: "kalk.fxProvider"), let v = FXProvider(rawValue: raw) { self.fxProvider = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.revolutPlan"), let v = RevolutPlan(rawValue: raw) { self.revolutPlan = v }
         if let raw = UserDefaults.standard.string(forKey: "kalk.theme"), let t = AppTheme(rawValue: raw) { self.theme = t }

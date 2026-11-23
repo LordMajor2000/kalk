@@ -17,11 +17,14 @@
 		2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		2F043D62734B0E4695C9635E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
 		3F899E122A54B20AE5AFD952 /* VATMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65099E2269C7963131BCA7E2 /* VATMenu.swift */; };
+		4077230BD2F5F9E467400323 /* AISupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F5946196DA496FEFB790AA /* AISupport.swift */; };
 		447F93CB877674D30006875F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E397440DF4EAA992E22C1C /* Theme.swift */; };
 		452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */; };
 		5633FD6117E43A4DB1FF0CDB /* SimpleCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80482F33B6E9E37BFBD4805F /* SimpleCalculatorView.swift */; };
 		65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5199E04B1112CDF70B2A943 /* ContentView.swift */; };
+		6C5966C8DED7946384B8AB3D /* AISupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F5946196DA496FEFB790AA /* AISupport.swift */; };
 		70B1D5E8D96D8B9B0ACC97C9 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
+		784DDB0FDA10D7A4169FB2D9 /* AIImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */; };
 		7B010C019FE93451A785F338 /* SheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */; };
 		83F504FD9B64D817B7050F43 /* FXView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC4857D32E2E146652CEEF7 /* FXView.swift */; };
 		85064E901ED127D8337E75D8 /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = F6FC5F838E6C900384957209 /* KalkCore */; };
@@ -29,6 +32,7 @@
 		8D9E6FB040B48D4C7DA30699 /* KalkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */; };
 		8E41227A5FA9BDEAA8A45EDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E12FF935C5CE3E484AB86F73 /* Assets.xcassets */; };
 		AF1B86E5ECB4E68ADAE4C31B /* KalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 32A51C630B112CC05628CE1B /* KalkCore */; };
+		B4D22F34449C1FB1940B7828 /* AIImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */; };
 		CD7C4F97B486C67E482164A3 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E439E6EA3A028F0EE415E /* Platform.swift */; };
 		D950B91354DBE2D1673829DF /* VATMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65099E2269C7963131BCA7E2 /* VATMenu.swift */; };
 		EBC92CFA7C37F40459AFA382 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51897B17118CCA6A2995A038 /* Export.swift */; };
@@ -42,6 +46,7 @@
 /* Begin PBXFileReference section */
 		1BC4857D32E2E146652CEEF7 /* FXView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXView.swift; sourceTree = "<group>"; };
 		202E439E6EA3A028F0EE415E /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIImportView.swift; sourceTree = "<group>"; };
 		43425E4DCCAC48C700797D7F /* KALK-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KALK-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4FBA8E8AA0DFBC6F163017A1 /* KALK.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KALK.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		51897B17118CCA6A2995A038 /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
@@ -52,6 +57,7 @@
 		95E397440DF4EAA992E22C1C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A5199E04B1112CDF70B2A943 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		BD468D68E4DBB2F1C2F8E25D /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
+		C2F5946196DA496FEFB790AA /* AISupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISupport.swift; sourceTree = "<group>"; };
 		C449E63C4D43B9FB2D22A6E5 /* SheetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetsView.swift; sourceTree = "<group>"; };
 		C7CF0095EE4151E1EEE66B78 /* KalkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KalkApp.swift; sourceTree = "<group>"; };
 		E12FF935C5CE3E484AB86F73 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -108,6 +114,8 @@
 		D98A4814E3703B73EF0F8BF0 /* KalkApp */ = {
 			isa = PBXGroup;
 			children = (
+				3A88124DADCD9DEEFAFDE93F /* AIImportView.swift */,
+				C2F5946196DA496FEFB790AA /* AISupport.swift */,
 				7E9898732BA4C71B80CB3B73 /* AppViewModel.swift */,
 				E12FF935C5CE3E484AB86F73 /* Assets.xcassets */,
 				F34A40DCFCB6BE9C7ABFE5E5 /* CalculatorView.swift */,
@@ -235,6 +243,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B4D22F34449C1FB1940B7828 /* AIImportView.swift in Sources */,
+				4077230BD2F5F9E467400323 /* AISupport.swift in Sources */,
 				452505C21D513B9D11F9BCD3 /* AppViewModel.swift in Sources */,
 				FFEA793F1C7995DB8C7440EC /* CalculatorView.swift in Sources */,
 				2F043D62734B0E4695C9635E /* ContentView.swift in Sources */,
@@ -255,6 +265,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				784DDB0FDA10D7A4169FB2D9 /* AIImportView.swift in Sources */,
+				6C5966C8DED7946384B8AB3D /* AISupport.swift in Sources */,
 				2E1FF85AFBACEA85E298ECED /* AppViewModel.swift in Sources */,
 				EDE5EB6D7A22F3FC8F442AFD /* CalculatorView.swift in Sources */,
 				65F5CF5DF4D891E9C1B3F4B6 /* ContentView.swift in Sources */,
@@ -299,6 +311,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_NSCameraUsageDescription = "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -319,6 +332,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_NSCameraUsageDescription = "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

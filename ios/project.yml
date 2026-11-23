@@ -35,6 +35,7 @@ targets:
         PRODUCT_NAME: KALK
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: "A KALK a kamerával kézzel írt listákat, blokkokat és szállítóleveleket olvas be a szalagra."
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         SUPPORTS_MACCATALYST: NO
         TARGETED_DEVICE_FAMILY: "1"
