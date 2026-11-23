@@ -6,9 +6,10 @@ Ez az útmutató egy étterem, bisztró vagy kávézó napi működésére kész
 
 ## 0. Alapbeállítás (egyszer, 1 perc)
 
-1. **Beállítások** (jobb felső ikon, Macen ⌘,) → válaszd ki a témát. Pult mögé a **Papír** vagy a **Kerámia** ajánlott, mert erős fényben is jól olvasható.
-2. **Lap alapdevizája**: HUF.
-3. Az ÁFA-kulcsot lapként külön kell beállítani (a szalag tetején lévő „ÁFA %” gombbal). A vendéglátós sablonok magyar forintnál maguktól **5%**-kal indulnak (helyben fogyasztott étel és alkoholmentes ital). Alkoholos italhoz, elvitelhez vagy bolti értékesítéshez kérdezd meg a könyvelődet, és ahhoz igazítsd.
+1. **Beállítások** (jobb felső fogaskerék, Macen ⌘,) → válaszd ki a témát. Pult mögé a **Papír** vagy a **Kerámia** ajánlott, mert erős fényben is jól olvasható.
+2. **Alapértelmezett ÁFA → 5%.** Ez az étteremben a legfontosabb beállítás: ezzel indul minden új üres lap, és ezt használja a Számol fül +ÁFA / −ÁFA gombja. (A vendéglátós sablonok – étlapár-tervező, recept önköltség, kasszazárás – forintnál ettől függetlenül mindig 5%-kal indulnak.)
+3. **Lap alapdevizája**: HUF.
+4. Ha egy lapon más kulcs kell (pl. alkoholos ital 27%), a Szalag fül tetején koppints az **„ÁFA 5%”** gombra, és válaszd ki a kulcsot. Ott a „Legyen ez az alapértelmezett” is elérhető. Alkoholhoz, elvitelhez vagy bolti értékesítéshez kérdezd meg a könyvelődet, melyik kulcs érvényes.
 
 ---
 
@@ -17,21 +18,22 @@ Ez az útmutató egy étterem, bisztró vagy kávézó napi működésére kész
 Ez az első fül: nagy kijelző, nagy gombok, semmi extra. Pultnál ezzel számolj, például a 3 × 1 290 Ft-os kávét vagy a visszajárót.
 
 - Gépelés közben már látod az eredményt, nem kell „=”-t nyomni.
-- **Másol** gomb: az eredményt bemásolja üzenetbe vagy e-mailbe.
-- **Szalagra**: ha a szám kell később is, egy érintéssel elmentheted.
+- **+ÁFA / −ÁFA**: a beállított kulccsal (étteremben 5%) egy koppintással bruttósít vagy nettósít. A kulcs mellettük átállítható.
+- **Másolás ikon**: az eredményt bemásolja üzenetbe vagy e-mailbe (a nagy számra koppintás is másol).
+- **Szalagra ikon**: ha a szám kell később is, egy érintéssel elmentheted.
 - Macen billentyűzettel is működik: számok, `x` = szorzás, `:` = osztás, ⌫ = törlés, Esc = minden törlése, Enter = eredmény.
 
 ---
 
 ## 2. Étlapár meghatározása: „Étlapár-tervező”
 
-**Lapok → Sablontár → Vendéglátás → Étlapár-tervező**
+**Lapok → Új lap → Étlapár-tervező** (az „Összes sablon” alatt a teljes sablontár is megvan kategóriánként)
 
 1. **Alapanyag / adag**: egy adag alapanyagköltsége (pl. 1 350 Ft).
 2. **Cél alapanyag-arány**: az étlap nettó árának hány százaléka mehet el alapanyagra. Sok étterem 25–35%-kal számol, de ez a te döntésed.
 3. A KALK kiszámolja a **javasolt bruttó étlapárat** (5% ÁFA-val), és megmutatja, hogy a **jelenlegi** árnál most mekkora az alapanyag-arány.
 
-**Profi tipp:** a lapot duplikáld (Lapok → Duplikál), és nevezd el például „Tavaszi menü” vagy „Áremelés után” néven. A két változatot egymás mellett összevetheted, az eredeti nem változik.
+**Profi tipp:** a lapot duplikáld (Lapok → a lap melletti „⋯” → Duplikálás), és nevezd el például „Tavaszi menü” vagy „Áremelés után” néven. A két változatot egymás mellett összevetheted, az eredeti nem változik.
 
 ---
 
@@ -69,14 +71,14 @@ Ebből kapod meg a **napi bruttó és nettó forgalmat** és a **kártyás arán
 Ez a leggyorsabb módja, hogy szalagra vidd a raktárt.
 
 1. Nyisd meg a **Leltár** sablont, vagy egy üres lapot.
-2. A szalag tetején kapcsold be a **Gyors lista** gombot (lista ikon; Macen ⌘L).
+2. A Szalag fül tetején kapcsold be a **Gyors lista** gombot (a lap neve melletti lista ikon; Macen ⌘L).
 3. Egy sorba írd be a nevet, utána a mennyiséget × egységárat, majd nyomj Entert:
    - `liszt 25x320`
    - `tej 18x390`
    - `olívaolaj 1l 6x3890` (a „1l” a névben marad)
 4. Alul **élő végösszeg** mutatja a készlet értékét.
 
-Ugyanígy írható a heti bevásárlólista is (Sablontár → Hétköznapi → Bevásárlólista).
+Ugyanígy írható a heti bevásárlólista is (Lapok → Összes sablon → Hétköznapi → Bevásárlólista).
 
 ---
 
@@ -89,7 +91,7 @@ Ugyanígy írható a heti bevásárlólista is (Sablontár → Hétköznapi → 
 
 ## 8. Export a könyvelőnek vagy a csapatnak
 
-A szalag tetején a **megosztás ikon**:
+A Szalag fül tetején a **„⋯” menü** (vagy a Lapok listában a lap melletti „⋯”):
 
 - **Táblázat (CSV, Excel)**: közvetlenül megnyílik Excelben vagy Numbersben, magyar beállításokkal (pontosvessző, tizedesvessző).
 - **Megosztás szövegként**: Messengerbe, WhatsAppba vagy e-mailbe, olvasható formában.
