@@ -59,6 +59,34 @@ struct CalculatorView: View {
                     Button { vm.mode = .sheets } label: {
                         Label(vm.language == .hu ? "Összes lap" : "All sheets", systemImage: "square.stack")
                     }
+                    Divider()
+                    let sheet = vm.activeSheet
+                    let csv = CSVExportFile(
+                        fileName: sheet.title.isEmpty ? "KALK" : sheet.title,
+                        content: SheetExport.csv(sheet, evaluated: evaluated, language: vm.language)
+                    )
+                    let exportText = SheetExport.text(sheet, evaluated: evaluated, language: vm.language)
+                    ShareLink(item: csv, preview: SharePreview("\(sheet.title).csv")) {
+                        Label(vm.l10n.exportCSV, systemImage: "tablecells")
+                    }
+                    .disabled(evaluated.isEmpty)
+                    ShareLink(item: exportText) {
+                        Label(vm.language == .hu ? "Megosztás szövegként" : "Share as text", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        vm.copyToClipboard(exportText)
+                    } label: {
+                        Label(vm.l10n.exportText, systemImage: "doc.on.doc")
+                    }
+                    Divider()
+                    Button { vm.performUndo() } label: {
+                        Label(vm.l10n.undo, systemImage: "arrow.uturn.backward")
+                    }
+                    .disabled(!vm.undoStack.canUndo)
+                    Button { vm.performRedo() } label: {
+                        Label(vm.l10n.redo, systemImage: "arrow.uturn.forward")
+                    }
+                    .disabled(!vm.undoStack.canRedo)
                 } label: {
                     HStack(spacing: 5) {
                         Text(vm.activeSheet.title.isEmpty ? (vm.language == .hu ? "Névtelen lap" : "Untitled") : vm.activeSheet.title)
@@ -75,7 +103,7 @@ struct CalculatorView: View {
                 .menuIndicator(.hidden)
                 .fixedSize(horizontal: false, vertical: true)
 
-                Spacer(minLength: 4)
+                Spacer(minLength: 8)
 
                 // AI beolvasás (fotó / utasítás)
                 Button {
@@ -90,22 +118,6 @@ struct CalculatorView: View {
                 }
                 .buttonStyle(PressStyle(scale: 0.9))
                 .accessibilityLabel(vm.language == .hu ? "AI beolvasás" : "AI import")
-
-                // Gyors lista mód kapcsoló
-                Button {
-                    Haptics.light()
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) { vm.quickListMode.toggle() }
-                    quickFocused = vm.quickListMode
-                } label: {
-                    Image(systemName: vm.quickListMode ? "keyboard" : "list.bullet.rectangle")
-                        .font(.system(size: 12, weight: .semibold))
-                        .contentTransition(.symbolEffect(.replace))
-                        .foregroundStyle(vm.quickListMode ? p.accentInk : p.inkSecondary)
-                        .frame(width: 30, height: 26)
-                        .background(vm.quickListMode ? p.accent : p.surfaceElevated, in: Capsule())
-                }
-                .buttonStyle(PressStyle(scale: 0.9))
-                .accessibilityLabel(vm.l10n.quickList)
 
                 // ÁFA-kulcs gyorsváltó
                 VATQuickMenu(vm: vm, current: vm.activeSheet.vatRate, onPick: { vm.updateSheetVAT($0) },
@@ -124,8 +136,6 @@ struct CalculatorView: View {
                         .contentTransition(.numericText())
                         .animation(.snappy, value: vatStr)
                 }
-
-                ExportMenu(vm: vm)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
@@ -504,6 +514,25 @@ struct CalculatorView: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(p.ink)
                 .textFieldStyle(.plain)
+
+                Button {
+                    Haptics.light()
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) { vm.quickListMode.toggle() }
+                    quickFocused = vm.quickListMode
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: vm.quickListMode ? "keyboard" : "list.bullet.rectangle")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(vm.quickListMode ? (vm.language == .hu ? "Számok" : "Keypad") : (vm.language == .hu ? "Lista" : "List"))
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundStyle(vm.quickListMode ? p.accentInk : p.inkSecondary)
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(vm.quickListMode ? p.accent : p.surfaceElevated, in: Capsule())
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
+                .accessibilityLabel(vm.l10n.quickList)
 
                 Button {
                     copyTick += 1
