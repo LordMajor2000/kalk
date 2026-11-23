@@ -5,6 +5,14 @@ import KalkCore
 struct FXView: View {
     @Bindable var vm: AppViewModel
     @State private var scrubbedPoint: FXHistoryPoint?
+    @State private var swapTurn = 0.0
+    @State private var chartReveal: CGFloat = 0
+    @Namespace private var tfNS
+
+    private func revealChart() {
+        chartReveal = 0
+        withAnimation(.easeOut(duration: 0.7)) { chartReveal = 1 }
+    }
 
     var body: some View {
         let p = vm.palette
@@ -28,7 +36,7 @@ struct FXView: View {
                             }
                             Spacer()
                             TextField("0", text: $vm.fxAmountString)
-                                .keyboardType(.decimalPad)
+                                .decimalKeyboard()
                                 .multilineTextAlignment(.trailing)
                                 .font(.system(size: 26, weight: .bold, design: .monospaced))
                                 .monospacedDigit()
@@ -52,6 +60,8 @@ struct FXView: View {
                                 .foregroundStyle(p.accent)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
+                                .contentTransition(.numericText())
+                                .animation(.spring(response: 0.32, dampingFraction: 0.82), value: quote.netTargetAmount)
                         }
                         .padding(14)
                         .background(p.surfaceElevated, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -59,15 +69,21 @@ struct FXView: View {
                     }
 
                     Button {
-                        vm.swapFXCurrencies()
+                        withAnimation(.spring(response: 0.5, dampingFraction: 0.62)) {
+                            swapTurn += 180
+                            vm.swapFXCurrencies()
+                        }
                     } label: {
                         Image(systemName: "arrow.up.arrow.down")
+                            .rotationEffect(.degrees(swapTurn))
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(p.accentInk)
                             .frame(width: 34, height: 34)
                             .background(p.accent, in: Circle())
                             .overlay(Circle().stroke(p.background, lineWidth: 3))
+                            .shadow(color: p.accent.opacity(0.4), radius: 8, y: 3)
                     }
+                    .buttonStyle(KeyPressStyle(pressedScale: 0.85))
                 }
 
                 // Custom Rate & Manual Fee Controls
@@ -88,7 +104,7 @@ struct FXView: View {
                                 Formatting.formatDecimal(vm.rateTable.rate(from: vm.fxFrom, to: vm.fxTo), scale: 4, decimalSeparator: sep),
                                 text: $vm.fxManualRateString
                             )
-                            .keyboardType(.decimalPad)
+                            .decimalKeyboard()
                             .multilineTextAlignment(.trailing)
                             .font(.system(size: 15, weight: .semibold, design: .monospaced))
                             .padding(.horizontal, 10)
@@ -114,7 +130,7 @@ struct FXView: View {
                                 .foregroundStyle(p.inkSecondary)
                             Spacer()
                             TextField("0", text: $vm.fxFeeValueString)
-                                .keyboardType(.decimalPad)
+                                .decimalKeyboard()
                                 .multilineTextAlignment(.trailing)
                                 .font(.system(size: 15, weight: .semibold, design: .monospaced))
                                 .frame(width: 90)
@@ -212,6 +228,8 @@ struct FXView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(Formatting.formatDecimal(displayRate, scale: rateScale, decimalSeparator: sep))
                     .font(.system(size: 28, weight: .bold, design: .monospaced))
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.2), value: displayRate)
                     .monospacedDigit()
                     .foregroundStyle(p.ink)
                 Text(vm.fxTo.symbol)
@@ -273,6 +291,15 @@ struct FXView: View {
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
             .frame(height: 124)
+            // „rajzolódó” görbe: balról jobbra feltáruló maszk minden új adatsornál
+            .mask(alignment: .leading) {
+                GeometryReader { g in
+                    Rectangle().frame(width: g.size.width * chartReveal)
+                }
+            }
+            .onAppear { revealChart() }
+            .onChange(of: summary.points.map(\.dateString)) { _, _ in revealChart() }
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: summary.isPlaceholder)
             .chartOverlay { proxy in
                 GeometryReader { geo in
                     Rectangle()
@@ -310,8 +337,17 @@ struct FXView: View {
                             .foregroundStyle(active ? p.accentInk : p.inkSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 26)
-                            .background(active ? p.accent : p.surfaceElevated, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(active ? Color.clear : p.surfaceElevated, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background {
+                                if active {
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(p.accent)
+                                        .matchedGeometryEffect(id: "tf", in: tfNS)
+                                }
+                            }
+                            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
                     }
+                    .buttonStyle(PressStyle(scale: 0.94))
                 }
             }
 
@@ -376,14 +412,11 @@ struct FXView: View {
             }
         } label: {
             HStack(spacing: 8) {
-                Text(selection.wrappedValue.symbol)
-                    .font(.system(size: 13, weight: .bold, design: .monospaced))
-                    .foregroundStyle(p.ink)
-                    .frame(width: 32, height: 32)
-                    .background(p.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                CurrencyMonogram(code: selection.wrappedValue, palette: p, size: 32)
                 Text(selection.wrappedValue.rawValue)
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(p.ink)
+                    .contentTransition(.interpolate)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(p.inkMuted)

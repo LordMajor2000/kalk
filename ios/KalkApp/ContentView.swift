@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @Bindable var vm: AppViewModel
+    @Namespace private var tabNS
+    @State private var gearTurn = 0.0
 
     var body: some View {
         let p = vm.palette
@@ -26,9 +28,11 @@ struct ContentView: View {
 
                     Button {
                         Haptics.light()
+                        withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { gearTurn += 90 }
                         vm.showSettings = true
                     } label: {
                         Image(systemName: "slider.horizontal.3")
+                            .rotationEffect(.degrees(gearTurn))
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(p.inkSecondary)
                             .frame(width: 38, height: 38)
@@ -55,6 +59,11 @@ struct ContentView: View {
                         SheetsView(vm: vm)
                     }
                 }
+                .id(vm.mode)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.985, anchor: .top)),
+                    removal: .opacity
+                ))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
@@ -71,8 +80,15 @@ struct ContentView: View {
             }
         }
         .animation(.spring(response: 0.25, dampingFraction: 0.85), value: vm.toastMessage)
+        .buttonStyle(.plain)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: vm.mode)
+        .animation(.easeInOut(duration: 0.35), value: vm.theme)
         .sheet(isPresented: $vm.showSettings) {
             SettingsSheetView(vm: vm)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
@@ -93,19 +109,27 @@ struct ContentView: View {
                 if let badge {
                     Text("\(badge)")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(p.accent)
+                        .foregroundStyle(isActive ? p.accentInk : p.accent)
+                        .contentTransition(.numericText(value: Double(badge)))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background(p.accentSoft, in: Capsule())
+                        .background(isActive ? p.accent : p.accentSoft, in: Capsule())
+                        .animation(.snappy, value: badge)
                 }
             }
             .foregroundStyle(isActive ? p.ink : p.inkSecondary)
             .frame(maxWidth: .infinity)
             .frame(height: 32)
-            .background(
-                isActive ? p.surfaceElevated : Color.clear,
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
+            .background {
+                if isActive {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(p.surfaceElevated)
+                        .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
+                        .matchedGeometryEffect(id: "tab", in: tabNS)
+                }
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(PressStyle(scale: 0.96))
     }
 }

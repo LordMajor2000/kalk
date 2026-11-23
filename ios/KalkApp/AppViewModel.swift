@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import UIKit
 import KalkCore
 
 enum AppMode: String, CaseIterable, Identifiable {
@@ -24,8 +23,12 @@ enum FXFeeChoice: String, CaseIterable, Identifiable {
 final class AppViewModel {
     // Navigation & Appearance
     var mode: AppMode = .calculator
-    var theme: AppTheme = .obsidian
-    var language: AppLanguage = .hu
+    var theme: AppTheme = .graphite {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "kalk.theme") }
+    }
+    var language: AppLanguage = .hu {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: "kalk.language") }
+    }
     var showSettings = false
     var toastMessage: String?
 
@@ -66,6 +69,8 @@ final class AppViewModel {
         let loaded = repository.loadSheets(defaultLanguage: .hu)
         self.sheets = loaded
         self.activeSheetID = loaded.first!.id
+        if let raw = UserDefaults.standard.string(forKey: "kalk.theme"), let t = AppTheme(rawValue: raw) { self.theme = t }
+        if let raw = UserDefaults.standard.string(forKey: "kalk.language"), let l = AppLanguage(rawValue: raw) { self.language = l }
         if let data = UserDefaults.standard.data(forKey: Self.ratesCacheKey),
            let cached = try? JSONDecoder().decode(ExchangeRateTable.self, from: data),
            cached.publicationDate >= ExchangeRateTable.defaultFallback.publicationDate {
@@ -475,7 +480,7 @@ final class AppViewModel {
     // MARK: - Clipboard & Toast
 
     func copyToClipboard(_ text: String) {
-        UIPasteboard.general.string = text
+        Pasteboard.copy(text)
         Haptics.success()
         showToast("\(l10n.copied): \(text)")
     }

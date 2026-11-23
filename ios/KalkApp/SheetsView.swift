@@ -56,10 +56,14 @@ struct SheetsView: View {
             // Saved Reusable Sheets List
             ScrollView {
                 LazyVStack(spacing: 10) {
-                    ForEach(filteredSheets) { sheet in
+                    ForEach(Array(filteredSheets.enumerated()), id: \.element.id) { idx, sheet in
                         sheetCard(sheet)
+                            .modifier(StaggeredAppear(index: idx))
+                            .transition(.asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity),
+                                                    removal: .opacity.combined(with: .scale(scale: 0.9))))
                     }
                 }
+                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: filteredSheets.map(\.id))
                 .padding(.horizontal, 14)
                 .padding(.bottom, 24)
             }
@@ -100,6 +104,7 @@ struct SheetsView: View {
             .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
         }
+        .buttonStyle(PressStyle(scale: 0.94))
     }
 
     private func sheetCard(_ sheet: CalcSheet) -> some View {
@@ -192,8 +197,28 @@ struct SheetsView: View {
                 .stroke(isActive ? p.accent : p.border, lineWidth: isActive ? 1.5 : 1)
         )
         .contentShape(Rectangle())
+        .animation(.snappy, value: isActive)
         .onTapGesture {
+            Haptics.light()
             vm.openSheet(sheet.id)
         }
+    }
+}
+
+
+/// Lista-elemek kaszkádolt beúszása az első megjelenéskor.
+struct StaggeredAppear: ViewModifier {
+    let index: Int
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 16)
+            .onAppear {
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.82).delay(min(Double(index), 8) * 0.05)) {
+                    shown = true
+                }
+            }
     }
 }

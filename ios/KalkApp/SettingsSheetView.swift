@@ -4,72 +4,308 @@ import KalkCore
 struct SettingsSheetView: View {
     @Bindable var vm: AppViewModel
     @Environment(\.dismiss) private var dismiss
+    @Namespace private var ns
+    @State private var refreshSpin = 0.0
 
     var body: some View {
         let p = vm.palette
 
-        NavigationStack {
-            Form {
-                Section(vm.l10n.themeSection) {
-                    Picker(vm.l10n.themeSection, selection: $vm.theme) {
-                        ForEach(AppTheme.allCases) { theme in
-                            Text(theme.displayName).tag(theme)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                header(p)
 
-                Section(vm.l10n.languageSection) {
-                    Picker(vm.l10n.languageSection, selection: $vm.language) {
-                        ForEach(AppLanguage.allCases, id: \.self) { lang in
-                            Text(lang.displayName).tag(lang)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                Section(vm.l10n.currencySection) {
-                    Picker(vm.l10n.currencySection, selection: Binding(
-                        get: { vm.activeSheet.baseCurrency },
-                        set: { vm.updateSheetBaseCurrency($0) }
-                    )) {
-                        ForEach(CurrencyCode.allCases) { code in
-                            Text("\(code.rawValue) (\(code.symbol))").tag(code)
-                        }
-                    }
-                }
-
-                Section {
-                    HStack {
-                        Text(vm.l10n.fxECBRef)
-                        Spacer()
-                        Text(vm.rateTable.publicationDate)
-                            .font(.system(.subheadline, design: .monospaced))
-                            .foregroundStyle(p.inkMuted)
-                    }
-                    Button {
-                        Task { await vm.refreshECBRates() }
-                    } label: {
-                        HStack {
-                            Text(vm.l10n.fxRefreshECB)
-                            Spacer()
-                            if vm.isRefreshingRates {
-                                ProgressView()
+                section(vm.l10n.themeSection) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        ForEach(Array(AppTheme.allCases.enumerated()), id: \.element.id) { idx, theme in
+                            ThemeCard(theme: theme, lang: vm.language, isSelected: vm.theme == theme, ns: ns, index: idx) {
+                                Haptics.medium()
+                                withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
+                                    vm.theme = theme
+                                }
                             }
                         }
                     }
-                } footer: {
-                    Text(vm.l10n.fxECBDisclaimer)
+                }
+
+                section(vm.l10n.languageSection) {
+                    SlidingSegment(
+                        items: AppLanguage.allCases.map { ($0, $0.displayName) },
+                        selection: $vm.language,
+                        palette: p
+                    )
+                }
+
+                section(vm.l10n.currencySection) {
+                    Menu {
+                        ForEach(CurrencyCode.allCases) { code in
+                            Button("\(code.rawValue)  ·  \(code.symbol)") { vm.updateSheetBaseCurrency(code) }
+                        }
+                    } label: {
+                        HStack {
+                            CurrencyMonogram(code: vm.activeSheet.baseCurrency, palette: p, size: 30)
+                            Text(vm.activeSheet.baseCurrency.rawValue)
+                                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(p.ink)
+                            Spacer()
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(p.inkMuted)
+                        }
+                        .padding(12)
+                        .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+
+                section(vm.l10n.fxECBRef) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Button {
+                            withAnimation(.linear(duration: 0.8)) { refreshSpin += 360 }
+                            Task { await vm.refreshECBRates() }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .rotationEffect(.degrees(refreshSpin))
+                                    .foregroundStyle(p.accent)
+                                Text(vm.l10n.fxRefreshECB)
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(p.ink)
+                                Spacer()
+                                Text(vm.rateTable.publicationDate)
+                                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(p.inkMuted)
+                                    .contentTransition(.numericText())
+                            }
+                            .padding(12)
+                            .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+                        }
+                        .buttonStyle(PressStyle())
+                        .animation(.snappy, value: vm.rateTable.publicationDate)
+
+                        Text(vm.l10n.fxECBDisclaimer)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(p.inkMuted)
+                    }
                 }
             }
-            .navigationTitle(vm.l10n.settingsTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(vm.l10n.done) { dismiss() }
-                        .fontWeight(.semibold)
+            .padding(20)
+        }
+        .background(p.background.ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.35), value: vm.theme)
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 640)
+        #endif
+    }
+
+    private func header(_ p: ThemePalette) -> some View {
+        HStack(spacing: 12) {
+            KalkMark(top: p.ink, bottom: p.accent)
+                .frame(width: 34, height: 34)
+                .padding(4)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            Text(vm.l10n.settingsTitle)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(p.ink)
+            Spacer()
+            Button { dismiss() } label: {
+                Text(vm.l10n.done)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(p.accentInk)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(p.accent, in: Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .keyboardShortcut(.cancelAction)
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .tracking(1.2)
+                .foregroundStyle(vm.palette.inkMuted)
+            content()
+        }
+    }
+}
+
+// MARK: - Témakártya élő mini-előnézettel
+
+private struct ThemeCard: View {
+    let theme: AppTheme
+    let lang: AppLanguage
+    let isSelected: Bool
+    let ns: Namespace.ID
+    let index: Int
+    let action: () -> Void
+
+    @State private var hovering = false
+    @State private var appeared = false
+
+    var body: some View {
+        let t = theme.palette
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                MiniCalculator(palette: t, selected: isSelected)
+                    .frame(height: 118)
+
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(theme.displayName(lang))
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(t.ink)
+                        Text(theme.tagline(lang))
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(t.inkSecondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    ZStack {
+                        Circle().stroke(t.borderStrong, lineWidth: 1.5)
+                        if isSelected {
+                            Circle().fill(t.accent)
+                                .matchedGeometryEffect(id: "check", in: ns)
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 9, weight: .black))
+                                .foregroundStyle(t.accentInk)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .frame(width: 18, height: 18)
+                }
+            }
+            .padding(10)
+            .background(t.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(t.accent, lineWidth: 2)
+                        .matchedGeometryEffect(id: "ring", in: ns)
+                } else {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(t.border, lineWidth: 1)
+                }
+            }
+            .shadow(color: isSelected ? t.accent.opacity(0.25) : .black.opacity(hovering ? 0.18 : 0), radius: isSelected ? 14 : 10, y: 6)
+            .scaleEffect(hovering && !isSelected ? 1.02 : 1)
+        }
+        .buttonStyle(PressStyle(scale: 0.95))
+        .onHover { h in withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { hovering = h } }
+        // belépő kaszkád
+        .opacity(appeared ? 1 : 0)
+        .offset(y: appeared ? 0 : 14)
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.8).delay(Double(index) * 0.045)) { appeared = true }
+        }
+    }
+}
+
+/// Apró, a témában rajzolt számológép — kijelző + billentyűrács.
+private struct MiniCalculator: View {
+    let palette: ThemePalette
+    let selected: Bool
+    @State private var pulse = false
+
+    var body: some View {
+        let t = palette
+        VStack(alignment: .trailing, spacing: 6) {
+            HStack {
+                KalkMark(top: t.inkSecondary, bottom: t.accent)
+                    .frame(width: 16, height: 16)
+                Spacer()
+                Text("1 240 Ft")
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .foregroundStyle(t.ink)
+                    .scaleEffect(selected && pulse ? 1.06 : 1, anchor: .trailing)
+            }
+            Grid(horizontalSpacing: 3, verticalSpacing: 3) {
+                ForEach(0..<4, id: \.self) { r in
+                    GridRow {
+                        ForEach(0..<4, id: \.self) { c in
+                            let isOp = c == 3
+                            let isEq = r == 3 && c == 3
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(isEq ? t.accent : (isOp ? t.accentSoft : (r == 0 ? t.keyFn : t.key)))
+                                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(t.border, lineWidth: 0.5))
+                        }
+                    }
                 }
             }
         }
+        .padding(8)
+        .background(t.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .onChange(of: selected) { _, sel in
+            guard sel else { return }
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { pulse = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { pulse = false }
+            }
+        }
+    }
+}
+
+// MARK: - Újrahasznosítható elemek
+
+/// Csúszó kijelölőpillés szegmensválasztó (matchedGeometryEffect).
+struct SlidingSegment<T: Hashable>: View {
+    let items: [(T, String)]
+    @Binding var selection: T
+    let palette: ThemePalette
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(items, id: \.0) { item in
+                let active = item.0 == selection
+                Button {
+                    Haptics.light()
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { selection = item.0 }
+                } label: {
+                    Text(item.1)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(active ? palette.ink : palette.inkSecondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 34)
+                        .background {
+                            if active {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(palette.surfaceElevated)
+                                    .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                                    .matchedGeometryEffect(id: "pill", in: ns)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle(scale: 0.97))
+            }
+        }
+        .padding(3)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(palette.border, lineWidth: 1))
+    }
+}
+
+/// Emoji-zászló helyett tipográfiai deviza-monogram.
+struct CurrencyMonogram: View {
+    let code: CurrencyCode
+    let palette: ThemePalette
+    var size: CGFloat = 34
+    var accent: Bool = false
+
+    var body: some View {
+        Text(code.symbol)
+            .font(.system(size: size * (code.symbol.count > 2 ? 0.32 : 0.42), weight: .bold, design: .monospaced))
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(accent ? palette.accent : palette.ink)
+            .frame(width: size, height: size)
+            .background(accent ? palette.accentSoft : palette.surfaceElevated,
+                        in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .contentTransition(.interpolate)
     }
 }

@@ -4,6 +4,8 @@ import KalkCore
 struct CalculatorView: View {
     @Bindable var vm: AppViewModel
     @State private var showVATPicker = false
+    @State private var copyTick = 0
+    @State private var commitTick = 0
 
     var body: some View {
         let p = vm.palette
@@ -70,6 +72,10 @@ struct CalculatorView: View {
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         if evaluated.isEmpty {
+                            KalkMark(top: p.inkMuted.opacity(0.6), bottom: p.accent, animated: true)
+                                .frame(width: 64, height: 64)
+                                .padding(.top, 28)
+                                .transition(.scale.combined(with: .opacity))
                             Text(vm.l10n.emptyTapeHint)
                                 .font(.system(size: 13))
                                 .foregroundStyle(p.inkMuted)
@@ -80,9 +86,14 @@ struct CalculatorView: View {
                             ForEach(Array(evaluated.enumerated()), id: \.element.id) { idx, item in
                                 tapeRowView(index: idx, item: item)
                                     .id(item.id)
+                                    .transition(.asymmetric(
+                                        insertion: .move(edge: .bottom).combined(with: .opacity).combined(with: .scale(scale: 0.96, anchor: .bottom)),
+                                        removal: .opacity.combined(with: .scale(scale: 0.9))
+                                    ))
                             }
                         }
                     }
+                    .animation(.spring(response: 0.42, dampingFraction: 0.8), value: evaluated.map(\.id))
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
                 }
@@ -109,11 +120,49 @@ struct CalculatorView: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
         }
+        .focusable()
+        .focusEffectDisabled()
+        .onKeyPress(phases: .down) { press in
+            handleHardwareKey(press)
+        }
         .sheet(isPresented: $showVATPicker) {
             VATPickerSheet(vm: vm)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    /// Fizikai billentyűzet: számok, műveletek, Enter = rögzít, Backspace, Esc = törlés.
+    private func handleHardwareKey(_ press: KeyPress) -> KeyPress.Result {
+        switch press.key {
+        case .return:
+            commitTick += 1
+            vm.commitCurrentLine()
+            return .handled
+        case .delete:
+            vm.backspace()
+            return .handled
+        case .escape:
+            vm.clearCurrent()
+            return .handled
+        default:
+            break
+        }
+        guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
+        let ch = press.characters
+        let decimal = vm.language == .hu ? "," : "."
+        switch ch {
+        case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "-", "*", "/", "%", "(", ")":
+            vm.appendInput(ch)
+        case ",", ".":
+            vm.appendInput(decimal)
+        case "=":
+            commitTick += 1
+            vm.commitCurrentLine()
+        default:
+            return .ignored
+        }
+        return .handled
     }
 
     private func tapeRowView(index: Int, item: EvaluatedLine) -> some View {
@@ -157,6 +206,8 @@ struct CalculatorView: View {
             Text(formattedVal)
                 .font(.system(size: isHighlight ? 15 : 14, weight: isHighlight ? .bold : .semibold, design: .monospaced))
                 .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(.snappy, value: formattedVal)
                 .foregroundStyle(isHighlight ? p.positive : p.ink)
                 .lineLimit(1)
 
@@ -183,7 +234,9 @@ struct CalculatorView: View {
                 .stroke(isEditing ? p.accent : Color.clear, lineWidth: 1)
         )
         .contentShape(Rectangle())
+        .animation(.snappy(duration: 0.22), value: isEditing)
         .onTapGesture {
+            Haptics.light()
             vm.selectLineForEditing(item.id)
         }
     }
@@ -221,14 +274,23 @@ struct CalculatorView: View {
                 .foregroundStyle(p.ink)
 
                 Button {
+                    copyTick += 1
                     vm.copyToClipboard(heroText)
                 } label: {
-                    Text(vm.l10n.copy)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(p.inkSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
+                    Image(systemName: copyTick > 0 ? "checkmark" : "square.on.square")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(copyTick > 0 ? p.positive : p.inkSecondary)
+                        .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: copyTick)
+                        .frame(width: 28, height: 22)
                         .background(p.surfaceElevated, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
+                .accessibilityLabel(vm.l10n.copy)
+                .task(id: copyTick) {
+                    guard copyTick > 0 else { return }
+                    try? await Task.sleep(for: .seconds(1.4))
+                    withAnimation { copyTick = 0 }
                 }
             }
 
@@ -238,20 +300,32 @@ struct CalculatorView: View {
                     .font(.system(size: 14, design: .monospaced))
                     .foregroundStyle(p.inkSecondary)
                     .lineLimit(1)
+                    .contentTransition(.interpolate)
+                    .animation(.snappy(duration: 0.18), value: vm.currentDisplayFormula)
             }
 
             HStack(alignment: .firstTextBaseline) {
                 Spacer()
                 Button {
+                    copyTick += 1
                     vm.copyToClipboard(heroText)
                 } label: {
                     Text(heroText)
-                        .font(.system(size: 30, weight: .bold, design: .monospaced))
+                        .font(.system(size: 34, weight: .bold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(p.ink)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.65)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: heroText)
+                        .keyframeAnimator(initialValue: 1.0, trigger: commitTick) { view, scale in
+                            view.scaleEffect(scale, anchor: .trailing)
+                        } keyframes: { _ in
+                            SpringKeyframe(1.07, duration: 0.12)
+                            SpringKeyframe(1.0, duration: 0.35, spring: .bouncy)
+                        }
                 }
+                .buttonStyle(PressStyle(scale: 0.98))
             }
         }
         .padding(.horizontal, 14)
@@ -318,6 +392,7 @@ struct CalculatorView: View {
                     Capsule().stroke(accent ? Color.clear : p.border, lineWidth: 1)
                 )
         }
+        .buttonStyle(PressStyle(scale: 0.92))
     }
 
     private var keypadView: some View {
@@ -334,7 +409,7 @@ struct CalculatorView: View {
             [.fn("()", { vm.appendInput("(") }),
              .num("0"),
              .num(vm.language == .hu ? "," : "."),
-             .eq("=", { vm.commitCurrentLine() })],
+             .eq("=", { commitTick += 1; Haptics.medium(); vm.commitCurrentLine() })],
         ]
 
         return VStack(spacing: 8) {
@@ -356,8 +431,12 @@ struct CalculatorView: View {
         case eq(String, () -> Void)
     }
 
-    @ViewBuilder
     private func keyButton(_ spec: KeySpec) -> some View {
+        keyButtonContent(spec).buttonStyle(KeyPressStyle())
+    }
+
+    @ViewBuilder
+    private func keyButtonContent(_ spec: KeySpec) -> some View {
         let p = vm.palette
         switch spec {
         case .num(let s):
@@ -407,6 +486,7 @@ struct CalculatorView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background(p.accent, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .shadow(color: p.accent.opacity(0.35), radius: 10, y: 4)
             }
         }
     }
@@ -426,7 +506,7 @@ private struct VATPickerSheet: View {
                     // Manual VAT override
                     HStack {
                         TextField("pl. 27", text: $manualText)
-                            .keyboardType(.decimalPad)
+                            .decimalKeyboard()
                             .font(.system(size: 16, weight: .semibold, design: .monospaced))
                             .padding(10)
                             .background(p.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
@@ -472,7 +552,7 @@ private struct VATPickerSheet: View {
             }
             .background(p.background)
             .navigationTitle(vm.l10n.vatSection)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .onAppear {
                 manualText = Formatting.formatDecimal(vm.activeSheet.vatRate, scale: 1, decimalSeparator: vm.language == .hu ? "," : ".")
             }
