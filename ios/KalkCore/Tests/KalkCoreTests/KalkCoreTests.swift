@@ -219,3 +219,30 @@ final class RevolutAndExportTests: XCTestCase {
         XCTAssertTrue(csv.contains("Készletérték (nettó);sum;61960;HUF"))
     }
 }
+
+final class ClaudeAITests: XCTestCase {
+    private func response(_ inner: String, stop: String = "end_turn") -> Data {
+        let escaped = inner.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return #"{"content":[{"type":"text","text":"\#(escaped)"}],"stop_reason":"\#(stop)"}"#.data(using: .utf8)!
+    }
+
+    func testParseAndSanitize() throws {
+        let inner = #"{"title":"Heti leltár","lines":[{"label":"Liszt (kg)","formula":"25 × 320","kind":"item"},{"label":"Sajt","formula":"2,5*4 200 Ft","kind":"item"},{"label":"Összesen","formula":"sum","kind":"total"}]}"#
+        let draft = try ClaudeAI.parse(response(inner))
+        XCTAssertEqual(draft.title, "Heti leltár")
+        XCTAssertEqual(draft.lines[0].formula, "25*320")
+        XCTAssertEqual(draft.lines[1].formula, "2.5*4200")
+        XCTAssertEqual(draft.lines[2].formula, "sum")
+        let lines = ClaudeAI.tapeLines(from: draft, currency: .HUF)
+        let sheet = CalcSheet(title: draft.title, lines: lines)
+        let eval = DecimalEngine.evaluate(sheet: sheet)
+        XCTAssertEqual(eval[0].roundedValue, 8000)
+        XCTAssertEqual(eval[2].roundedValue, 8000 + 10500)
+        XCTAssertTrue(lines[2].isHighlightedResult)
+    }
+
+    func testRefusalAndTruncation() {
+        XCTAssertThrowsError(try ClaudeAI.parse(response("{}", stop: "refusal")))
+        XCTAssertThrowsError(try ClaudeAI.parse(response("{\"title\":", stop: "max_tokens")))
+    }
+}
