@@ -215,6 +215,7 @@ struct CalculatorView: View {
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(p.accent)
                 TextField(vm.l10n.quickListPlaceholder, text: $quickText)
+                    .textFieldStyle(.plain)
                     .font(.system(size: 16, weight: .medium, design: .monospaced))
                     .foregroundStyle(p.ink)
                     .focused($quickFocused)
@@ -435,7 +436,9 @@ struct CalculatorView: View {
     /// Aktív sor: opcionális név, a képlet halkan, az eredmény NAGYBAN.
     private func activeStageView(evaluated: [EvaluatedLine]) -> some View {
         let p = vm.palette
-        let activeItem = vm.activeEvaluatedDraft ?? evaluated.last
+        // gépelés/szerkesztés közben az aktuális sor; egyébként a lap fő (kiemelt) eredménye
+        let mainResult = evaluated.last(where: { $0.line.isHighlightedResult && $0.roundedValue != nil }) ?? evaluated.last
+        let activeItem = vm.activeEvaluatedDraft ?? mainResult
         let heroText = activeItem.map { Formatting.formatLineValue($0, language: vm.language) }
             ?? Formatting.formatCurrency(0, currency: vm.activeSheet.baseCurrency, decimalSeparator: vm.language == .hu ? "," : ".")
         let editing = vm.editingLineID != nil

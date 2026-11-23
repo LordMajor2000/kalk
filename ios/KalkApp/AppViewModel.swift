@@ -477,7 +477,14 @@ final class AppViewModel {
         Haptics.medium()
         undoStack.recordSnapshot(activeSheet.lines)
         var sheet = activeSheet
-        sheet.lines.append(TapeLine(label: parsed.label, formula: parsed.formula, format: .currency(sheet.baseCurrency)))
+        let newLine = TapeLine(label: parsed.label, formula: parsed.formula, format: .currency(sheet.baseCurrency))
+        // ha a lap egy összesítő sorral zárul (pl. „Készletérték = sum”), az új tétel elé kerül, így beleszámít
+        let sumWords = ["sum", "osszesen", "összesen"]
+        if let last = sheet.lines.last, sumWords.contains(last.formula.trimmingCharacters(in: .whitespaces).lowercased()) {
+            sheet.lines.insert(newLine, at: sheet.lines.count - 1)
+        } else {
+            sheet.lines.append(newLine)
+        }
         activeSheet = sheet
         editingLineID = nil
         return true

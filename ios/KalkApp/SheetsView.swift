@@ -264,17 +264,16 @@ struct SheetsView: View {
                     .foregroundStyle(p.inkMuted)
                     .lineLimit(1)
             }
-            .layoutPriority(1)
 
             Spacer(minLength: 6)
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text(keyText)
-                    .font(.system(size: 17, weight: .bold, design: .monospaced))
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(p.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+                    .fixedSize()
                 if !keyLabel.isEmpty {
                     Text(keyLabel)
                         .font(.system(size: 10.5))
