@@ -4,3 +4,8 @@
 xcuserdata/
 DerivedData/
 *.xcuserstate
+marketing/.venv/
+marketing/video/build/
+marketing/video/klipek/
+marketing/video/hang/
+marketing/video/frames/

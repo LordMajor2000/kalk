@@ -1,0 +1,36 @@
+{
+  "total": 40.0,
+  "screens": {
+    "szamol": "02-szamol.jpg",
+    "etlapar": "03-etlapar.jpg",
+    "kassza": "04-kasszazaras.jpg",
+    "lista": "06-gyors-lista.jpg",
+    "arfolyam": "07-arfolyam.jpg"
+  },
+  "segments": [
+    {"kind": "clip", "file": "s1.mp4", "start": 0.0, "end": 4.5, "xfade": false,
+     "captions": [{"text": "Este tizenegy. A konyha bezárt.", "at": 0.8}]},
+    {"kind": "clip", "file": "s2.mp4", "start": 4.5, "end": 9.0,
+     "captions": [{"text": "A számolás… még nem.", "at": 0.7}]},
+    {"kind": "phone", "screen": "szamol", "start": 9.0, "end": 14.0, "angle": [-340, 0], "rise": true,
+     "title": "KALK", "title_in": 2.4},
+    {"kind": "phone", "screen": "etlapar", "from_screen": "szamol", "start": 14.0, "end": 18.0, "angle": [-4, -22],
+     "captions": [{"text": "Étlapár. Egy pillanat alatt.", "at": 0.4, "sub": "Cél-arányból javasolt ár, 5% ÁFA-val"}]},
+    {"kind": "phone", "screen": "kassza", "from_screen": "etlapar", "start": 18.0, "end": 21.5, "angle": [-22, 14], "xfade": false,
+     "captions": [{"text": "Napzárás. Egy perc alatt.", "at": 0.4, "sub": "Készpénz, kártya, SZÉP – bruttó és nettó"}]},
+    {"kind": "clip", "file": "s6.mp4", "start": 21.5, "end": 24.2,
+     "captions": [{"text": "Lefotózod a kézzel írt listát…", "at": 0.4}]},
+    {"kind": "phone", "screen": "lista", "start": 24.2, "end": 27.2, "angle": [16, -8],
+     "captions": [{"text": "…és már számol is.", "at": 0.2, "sub": "AI-beolvasás, gyors lista, élő végösszeg"}]},
+    {"kind": "phone", "screen": "arfolyam", "from_screen": "lista", "start": 27.2, "end": 31.2, "angle": [-8, 18], "xfade": false,
+     "captions": [{"text": "Élő árfolyam. Díjjal együtt.", "at": 0.3, "sub": "Revolut, EKB, bank – egy pillantással"}]},
+    {"kind": "clip", "file": "s8.mp4", "start": 31.2, "end": 35.6,
+     "captions": [{"text": "Te főzz. A KALK számol.", "at": 1.0}]},
+    {"kind": "end", "start": 35.6, "end": 40.0}
+  ],
+  "voice": [
+    {"file": "L1.mp3", "at": 0.8}, {"file": "L2.mp3", "at": 5.2}, {"file": "L3.mp3", "at": 11.5},
+    {"file": "L4.mp3", "at": 14.5}, {"file": "L5.mp3", "at": 18.5}, {"file": "L6.mp3", "at": 21.8},
+    {"file": "L7.mp3", "at": 27.5}, {"file": "L8.mp3", "at": 32.2}
+  ]
+}
