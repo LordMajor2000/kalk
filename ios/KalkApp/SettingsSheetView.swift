@@ -7,6 +7,7 @@ struct SettingsSheetView: View {
     @Namespace private var ns
     @State private var refreshSpin = 0.0
     @State private var apiKeyDraft = ""
+    @State private var customVATDraft = ""
 
     var body: some View {
         let p = vm.palette
@@ -37,11 +38,57 @@ struct SettingsSheetView: View {
                 }
 
                 section(vm.l10n.defaultVATLabel) {
-                    SlidingSegment(
-                        items: [Decimal(27), 18, 5, 0].map { ($0, Formatting.formatDecimal($0, scale: 0) + "%") },
-                        selection: $vm.defaultVAT,
-                        palette: p
-                    )
+                    VStack(spacing: 8) {
+                        SlidingSegment(
+                            items: [Decimal(27), 18, 5, 0].map { ($0, Formatting.formatDecimal($0, scale: 0) + "%") },
+                            selection: $vm.defaultVAT,
+                            palette: p
+                        )
+                        HStack(spacing: 8) {
+                            Text(vm.language == .hu ? "Egyedi kulcs" : "Custom rate")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(p.inkSecondary)
+                            Spacer()
+                            TextField("pl. 19", text: $customVATDraft)
+                                .textFieldStyle(.plain)
+                                .multilineTextAlignment(.trailing)
+                                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                                #if os(iOS)
+                                .keyboardType(.decimalPad)
+                                #endif
+                                .frame(width: 68)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(p.background, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .onSubmit { applyCustomDefaultVAT() }
+                            Text("%")
+                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(p.inkMuted)
+                            Button {
+                                applyCustomDefaultVAT()
+                            } label: {
+                                Text(vm.language == .hu ? "Beállít" : "Set")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(p.accentInk)
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 30)
+                                    .background(p.accent, in: Capsule())
+                            }
+                            .buttonStyle(PressStyle())
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(p.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(p.border, lineWidth: 1))
+                    }
+                    .onAppear {
+                        let sep = vm.language == .hu ? "," : "."
+                        customVATDraft = Formatting.formatDecimal(vm.defaultVAT, scale: vm.defaultVAT == vm.defaultVAT.rounded0 ? 0 : 1, decimalSeparator: sep)
+                    }
+                    .onChange(of: vm.defaultVAT) { _, newVal in
+                        let sep = vm.language == .hu ? "," : "."
+                        customVATDraft = Formatting.formatDecimal(newVal, scale: newVal == newVal.rounded0 ? 0 : 1, decimalSeparator: sep)
+                    }
                 }
 
                 section(vm.l10n.currencySection) {
@@ -217,6 +264,17 @@ struct SettingsSheetView: View {
         #if os(macOS)
         .frame(minWidth: 320, idealWidth: 360, maxWidth: 380, minHeight: 600)
         #endif
+    }
+
+    private func applyCustomDefaultVAT() {
+        let normalized = customVATDraft
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        guard let val = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")),
+              val >= 0, val <= 100 else { return }
+        Haptics.success()
+        vm.defaultVAT = val
+        vm.showToast("\(vm.l10n.vatLabel) \(Formatting.formatDecimal(val, scale: val == val.rounded0 ? 0 : 1, decimalSeparator: vm.language == .hu ? "," : "."))%")
     }
 
     private var shortcuts: [(String, String)] {
