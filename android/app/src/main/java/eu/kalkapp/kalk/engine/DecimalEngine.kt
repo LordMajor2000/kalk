@@ -49,65 +49,33 @@ object DecimalEngine {
         return try {
             val tokens = tokenize(cleaned)
             if (tokens.isEmpty()) return null
-            var pos = 0
+            val parser = object {
+                var pos = 0
+                fun peek(): String? = tokens.getOrNull(pos)
+                fun consume(): String = tokens[pos++]
 
-            fun peek(): String? = tokens.getOrNull(pos)
-            fun consume(): String = tokens[pos++]
-
-            fun parsePrimary(): BigDecimal {
-                val t = peek() ?: throw IllegalArgumentException()
-                if (t == "(") {
-                    consume()
-                    val v = parseAddSub()
-                    if (peek() == ")") consume()
-                    return v
-                }
-                consume()
-                refs[t.lowercase()]?.let { return it }
-                return BigDecimal(t, MC)
-            }
-
-            fun parseUnary(): BigDecimal {
-                val t = peek()
-                if (t == "+" || t == "-") {
-                    consume()
-                    val v = parseUnary()
-                    return if (t == "-") v.negate() else v
-                }
-                return parsePrimary()
-            }
-
-            fun parseMulDiv(): BigDecimal {
-                var left = parseUnary()
-                if (peek() == "%") {
-                    consume()
-                    left = left.divide(BigDecimal(100), MC)
-                }
-                while (peek() == "*" || peek() == "/") {
-                    val op = consume()
-                    var right = parseUnary()
-                    if (peek() == "%") {
-                        consume()
-                        right = right.divide(BigDecimal(100), MC)
-                    }
-                    left = if (op == "*") left.multiply(right, MC)
-                    else {
-                        if (right.compareTo(BigDecimal.ZERO) == 0) throw ArithmeticException()
-                        left.divide(right, MC)
-                    }
-                }
-                return left
-            }
-
-            fun parseAddSub(): BigDecimal {
-                var left = parseMulDiv()
-                while (peek() == "+" || peek() == "-") {
-                    val op = consume()
-                    var right = parseUnary()
-                    val isPercent = if (peek() == "%") {
-                        consume()
-                        if (peek() == "*" || peek() == "/") {
-                            right = right.divide(BigDecimal(100), MC)
+                fun parseAddSub(): BigDecimal {
+                    var left = parseMulDiv()
+                    while (peek() == "+" || peek() == "-") {
+                        val op = consume()
+                        var right = parseUnary()
+                        val isPercent = if (peek() == "%") {
+                            consume()
+                            if (peek() == "*" || peek() == "/") {
+                                right = right.divide(BigDecimal(100), MC)
+                                while (peek() == "*" || peek() == "/") {
+                                    val mulOp = consume()
+                                    var r2 = parseUnary()
+                                    if (peek() == "%") {
+                                        consume(); r2 = r2.divide(BigDecimal(100), MC)
+                                    }
+                                    right = if (mulOp == "*") right.multiply(r2, MC) else right.divide(r2, MC)
+                                }
+                                false
+                            } else {
+                                true
+                            }
+                        } else {
                             while (peek() == "*" || peek() == "/") {
                                 val mulOp = consume()
                                 var r2 = parseUnary()
@@ -117,28 +85,61 @@ object DecimalEngine {
                                 right = if (mulOp == "*") right.multiply(r2, MC) else right.divide(r2, MC)
                             }
                             false
-                        } else {
-                            true
                         }
-                    } else {
-                        while (peek() == "*" || peek() == "/") {
-                            val mulOp = consume()
-                            var r2 = parseUnary()
-                            if (peek() == "%") {
-                                consume(); r2 = r2.divide(BigDecimal(100), MC)
-                            }
-                            right = if (mulOp == "*") right.multiply(r2, MC) else right.divide(r2, MC)
-                        }
-                        false
+                        val adj = if (isPercent) left.multiply(right, MC).divide(BigDecimal(100), MC) else right
+                        left = if (op == "+") left.add(adj, MC) else left.subtract(adj, MC)
                     }
-                    val adj = if (isPercent) left.multiply(right, MC).divide(BigDecimal(100), MC) else right
-                    left = if (op == "+") left.add(adj, MC) else left.subtract(adj, MC)
+                    return left
                 }
-                return left
+
+                fun parseMulDiv(): BigDecimal {
+                    var left = parseUnary()
+                    if (peek() == "%") {
+                        consume()
+                        left = left.divide(BigDecimal(100), MC)
+                    }
+                    while (peek() == "*" || peek() == "/") {
+                        val op = consume()
+                        var right = parseUnary()
+                        if (peek() == "%") {
+                            consume()
+                            right = right.divide(BigDecimal(100), MC)
+                        }
+                        left = if (op == "*") left.multiply(right, MC)
+                        else {
+                            if (right.compareTo(BigDecimal.ZERO) == 0) throw ArithmeticException()
+                            left.divide(right, MC)
+                        }
+                    }
+                    return left
+                }
+
+                fun parseUnary(): BigDecimal {
+                    val t = peek()
+                    if (t == "+" || t == "-") {
+                        consume()
+                        val v = parseUnary()
+                        return if (t == "-") v.negate() else v
+                    }
+                    return parsePrimary()
+                }
+
+                fun parsePrimary(): BigDecimal {
+                    val t = peek() ?: throw IllegalArgumentException()
+                    if (t == "(") {
+                        consume()
+                        val v = parseAddSub()
+                        if (peek() == ")") consume()
+                        return v
+                    }
+                    consume()
+                    refs[t.lowercase()]?.let { return it }
+                    return BigDecimal(t, MC)
+                }
             }
 
-            val result = parseAddSub()
-            if (peek() != null) null else result
+            val result = parser.parseAddSub()
+            if (parser.peek() != null) null else result
         } catch (_: Exception) {
             null
         }
