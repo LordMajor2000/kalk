@@ -19,6 +19,12 @@ enum FXProvider: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum SimpleVATState: Equatable {
+    case none
+    case added
+    case stripped
+}
+
 enum FXFeeChoice: String, CaseIterable, Identifiable {
     case none
     case percent
@@ -65,6 +71,8 @@ final class AppViewModel {
     /// Előzmény-tétel eredményének visszatöltése a kijelzőre.
     func reuseSimple(_ item: SimpleLogItem) {
         Haptics.light()
+        simpleVATState = .none
+        simpleVATBase = nil
         simpleExpr = item.result
         simpleHistory = ""
         simpleJustEvaluated = true
@@ -75,6 +83,8 @@ final class AppViewModel {
         simpleLog.removeAll()
     }
     private(set) var simpleJustEvaluated = false
+    private(set) var simpleVATState: SimpleVATState = .none
+    private var simpleVATBase: Decimal? = nil
 
     var simpleResult: Decimal? {
         let e = simpleExpr.trimmingCharacters(in: .whitespaces)
@@ -94,6 +104,8 @@ final class AppViewModel {
         case "=":
             guard let r = simpleResult else { return }
             Haptics.medium()
+            simpleVATState = .none
+            simpleVATBase = nil
             simpleHistory = DecimalEngine.prettifyOperators(e) + " ="
             logSimple(DecimalEngine.prettifyOperators(e), r)
             e = NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 10)).stringValue
@@ -124,19 +136,48 @@ final class AppViewModel {
             e += key
         }
         simpleJustEvaluated = false
+        simpleVATState = .none
+        simpleVATBase = nil
         simpleExpr = e
     }
 
-    /// +ÁFA / −ÁFA az egyszerű számológépben az alapértelmezett kulccsal.
+    /// +ÁFA / −ÁFA az egyszerű számológépben: egyszer nyomható irányonként (nem halmozódik duplán),
+    /// az ellenkező irány pedig pontosan visszaállítja az eredeti alapösszeget.
     func simpleApplyVAT(add: Bool) {
+        // Sametype guard: never apply +VAT twice or -VAT twice
+        if add && simpleVATState == .added { return }
+        if !add && simpleVATState == .stripped { return }
+
+        // Opposite button pressed after VAT was applied -> restore exact original base
+        if (add && simpleVATState == .stripped) || (!add && simpleVATState == .added),
+           let original = simpleVATBase {
+            Haptics.light()
+            simpleExpr = NSDecimalNumber(decimal: DecimalEngine.round(original, scale: 10)).stringValue
+            simpleHistory = ""
+            simpleVATState = .none
+            simpleVATBase = nil
+            simpleJustEvaluated = true
+            return
+        }
+
         guard let r = simpleResult else { return }
         Haptics.medium()
+        simpleVATBase = r
+        simpleVATState = add ? .added : .stripped
+        recomputeSimpleVATFromBase(logEntry: true)
+    }
+
+    private func recomputeSimpleVATFromBase(logEntry: Bool) {
+        guard let r = simpleVATBase, simpleVATState != .none else { return }
+        let add = (simpleVATState == .added)
         let factor = 1 + defaultVAT / 100
         let out = add ? r * factor : r / factor
         let rate = Formatting.formatDecimal(defaultVAT, scale: defaultVAT == defaultVAT.rounded0 ? 0 : 1, decimalSeparator: language == .hu ? "," : ".")
         let base = NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 2)).stringValue
         simpleHistory = add ? "\(base) + \(rate)% ÁFA =" : "\(base) − \(rate)% ÁFA ="
-        logSimple(add ? "\(base) + \(rate)% ÁFA" : "\(base) − \(rate)% ÁFA", out)
+        if logEntry {
+            logSimple(add ? "\(base) + \(rate)% ÁFA" : "\(base) − \(rate)% ÁFA", out)
+        }
         simpleExpr = NSDecimalNumber(decimal: DecimalEngine.round(out, scale: 10)).stringValue
         simpleJustEvaluated = true
     }
@@ -191,7 +232,12 @@ final class AppViewModel {
     }
     /// Előre megadott alapértelmezett ÁFA-kulcs (új lapok + egyszerű számológép +ÁFA/−ÁFA).
     var defaultVAT: Decimal = 27 {
-        didSet { UserDefaults.standard.set(NSDecimalNumber(decimal: defaultVAT).stringValue, forKey: "kalk.defaultVAT") }
+        didSet {
+            UserDefaults.standard.set(NSDecimalNumber(decimal: defaultVAT).stringValue, forKey: "kalk.defaultVAT")
+            if simpleVATState != .none {
+                recomputeSimpleVATFromBase(logEntry: false)
+            }
+        }
     }
     // MARK: AI (saját Anthropic-kulcs)
     var aiModel: AIModel = .opus {
@@ -631,16 +677,42 @@ final class AppViewModel {
         setCurrentFormula(f)
     }
 
+    /// Strip an existing outer `+ vat%` or `/ (1 + vat%)` wrapper so VAT buttons never double-stack on a row.
+    private func unwrappedVATBase(_ expr: String) -> (base: String, state: SimpleVATState) {
+        let s = expr.trimmingCharacters(in: .whitespaces)
+        if s == "prev + vat%" { return ("", .added) }
+        if s == "prev / (1 + vat%)" { return ("", .stripped) }
+        if s.hasPrefix("("), s.hasSuffix(") + vat%") {
+            let inner = String(s.dropFirst().dropLast(") + vat%".count))
+            return (inner, .added)
+        }
+        if s.hasPrefix("("), s.hasSuffix(") / (1 + vat%)") {
+            let inner = String(s.dropFirst().dropLast(") / (1 + vat%)".count))
+            return (inner, .stripped)
+        }
+        return (s, .none)
+    }
+
     func applyVATAdd() {
+        let (base, state) = unwrappedVATBase(currentFormula)
+        guard state != .added else { return } // Never apply +VAT twice
         Haptics.light()
-        let base = currentFormula.trimmingCharacters(in: .whitespaces)
+        if state == .stripped {
+            setCurrentFormula(base.isEmpty ? "prev" : base)
+            return
+        }
         let expr = base.isEmpty ? "prev + vat%" : "(\(base)) + vat%"
         setCurrentFormula(expr)
     }
 
     func applyVATNet() {
+        let (base, state) = unwrappedVATBase(currentFormula)
+        guard state != .stripped else { return } // Never apply -VAT twice
         Haptics.light()
-        let base = currentFormula.trimmingCharacters(in: .whitespaces)
+        if state == .added {
+            setCurrentFormula(base.isEmpty ? "prev" : base)
+            return
+        }
         let expr = base.isEmpty ? "prev / (1 + vat%)" : "(\(base)) / (1 + vat%)"
         setCurrentFormula(expr)
     }

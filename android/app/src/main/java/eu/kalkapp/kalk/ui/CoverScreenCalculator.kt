@@ -34,6 +34,8 @@ fun CoverScreenCalculator(
     val haptic = LocalHapticFeedback.current
     var expr by remember { mutableStateOf("") }
     var fxOverlay by remember { mutableStateOf(false) }
+    var vatState by remember { mutableStateOf(0) } // 0 = none, 1 = added, -1 = stripped
+    var vatBase by remember { mutableStateOf<BigDecimal?>(null) }
 
     val result = remember(expr) { DecimalEngine.evaluateExpression(expr) }
     val displayText = remember(result, expr, fxOverlay) {
@@ -52,25 +54,40 @@ fun CoverScreenCalculator(
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         fxOverlay = false
         when (k) {
-            "C" -> expr = ""
-            "⌫" -> if (expr.isNotEmpty()) expr = expr.dropLast(1)
+            "C" -> { expr = ""; vatState = 0; vatBase = null }
+            "⌫" -> { if (expr.isNotEmpty()) expr = expr.dropLast(1); vatState = 0; vatBase = null }
             "=" -> {
                 result?.let { expr = it.stripTrailingZeros().toPlainString() }
+                vatState = 0; vatBase = null
             }
             "+ÁFA" -> {
-                result?.let {
-                    expr = DecimalEngine.applyVAT(it, vatRate, add = true).stripTrailingZeros().toPlainString()
+                if (vatState == 1) return
+                if (vatState == -1 && vatBase != null) {
+                    expr = vatBase!!.stripTrailingZeros().toPlainString()
+                    vatState = 0; vatBase = null
+                } else {
+                    result?.let {
+                        vatBase = it; vatState = 1
+                        expr = DecimalEngine.applyVAT(it, vatRate, add = true).stripTrailingZeros().toPlainString()
+                    }
                 }
             }
             "Nettó" -> {
-                result?.let {
-                    expr = DecimalEngine.applyVAT(it, vatRate, add = false).stripTrailingZeros().toPlainString()
+                if (vatState == -1) return
+                if (vatState == 1 && vatBase != null) {
+                    expr = vatBase!!.stripTrailingZeros().toPlainString()
+                    vatState = 0; vatBase = null
+                } else {
+                    result?.let {
+                        vatBase = it; vatState = -1
+                        expr = DecimalEngine.applyVAT(it, vatRate, add = false).stripTrailingZeros().toPlainString()
+                    }
                 }
             }
             "€→Ft" -> {
                 fxOverlay = !fxOverlay
             }
-            else -> expr += k
+            else -> { expr += k; vatState = 0; vatBase = null }
         }
     }
 

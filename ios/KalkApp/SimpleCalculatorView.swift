@@ -91,12 +91,19 @@ struct SimpleCalculatorView: View {
                     .accessibilityLabel(bigText)
 
                     HStack(spacing: 8) {
-                        // ÁFA: előre megadott kulccsal, egy koppintás
+                        // ÁFA: előre megadott kulccsal, irányonként egyszer nyomható
                         if !editingVAT {
-                            smallAction("plus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: true) }
-                                .disabled(vm.simpleResult == nil)
-                            smallAction("minus", vm.language == .hu ? "ÁFA" : "VAT") { vm.simpleApplyVAT(add: false) }
-                                .disabled(vm.simpleResult == nil)
+                            smallAction("plus", vm.language == .hu ? "ÁFA" : "VAT", active: vm.simpleVATState == .added) {
+                                vm.simpleApplyVAT(add: true)
+                            }
+                            .disabled(vm.simpleResult == nil || vm.simpleVATState == .added)
+                            .opacity(vm.simpleResult == nil ? 0.35 : 1)
+
+                            smallAction("minus", vm.language == .hu ? "ÁFA" : "VAT", active: vm.simpleVATState == .stripped) {
+                                vm.simpleApplyVAT(add: false)
+                            }
+                            .disabled(vm.simpleResult == nil || vm.simpleVATState == .stripped)
+                            .opacity(vm.simpleResult == nil ? 0.35 : 1)
                         }
                         vatChip
                         Spacer()
@@ -470,19 +477,19 @@ struct SimpleCalculatorView: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { editingVAT = false }
     }
 
-    private func smallAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private func smallAction(_ icon: String, _ label: String, active: Bool = false, action: @escaping () -> Void) -> some View {
         let p = vm.palette
         return Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 11, weight: .bold))
+                Image(systemName: active ? "checkmark" : icon).font(.system(size: 11, weight: .bold))
                     .contentTransition(.symbolEffect(.replace))
                 if !label.isEmpty { Text(label).font(.system(size: 12, weight: .semibold)) }
             }
-            .foregroundStyle(p.inkSecondary)
+            .foregroundStyle(active ? p.accent : p.inkSecondary)
             .padding(.horizontal, 10)
             .frame(height: 28)
-            .background(p.surface, in: Capsule())
-            .overlay(Capsule().stroke(p.border, lineWidth: 1))
+            .background(active ? p.accentSoft : p.surface, in: Capsule())
+            .overlay(Capsule().stroke(active ? p.accent.opacity(0.45) : p.border, lineWidth: 1))
         }
         .buttonStyle(PressStyle(scale: 0.92))
     }
