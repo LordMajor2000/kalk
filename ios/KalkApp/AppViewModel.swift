@@ -147,8 +147,12 @@ final class AppViewModel {
         Haptics.success()
         undoStack.recordSnapshot(activeSheet.lines)
         var sheet = activeSheet
-        sheet.lines.append(TapeLine(formula: NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 10)).stringValue,
-                                    format: .currency(sheet.baseCurrency)))
+        let newLine = TapeLine(
+            formula: NSDecimalNumber(decimal: DecimalEngine.round(r, scale: 10)).stringValue,
+            format: .currency(sheet.baseCurrency)
+        )
+        let idx = DecimalEngine.insertionIndexForNewItem(in: sheet.lines, newLine: newLine)
+        sheet.lines.insert(newLine, at: idx)
         activeSheet = sheet
         showToast(language == .hu ? "Szalagra téve" : "Added to tape")
     }
@@ -485,8 +489,9 @@ final class AppViewModel {
         var tempSheet = activeSheet
         let format = draftFormat ?? .currency(activeSheet.baseCurrency)
         let draft = TapeLine(label: draftLabel, formula: draftFormula, format: format)
-        tempSheet.lines.append(draft)
-        return DecimalEngine.evaluate(sheet: tempSheet, rates: rateTable).last
+        let idx = DecimalEngine.insertionIndexForNewItem(in: tempSheet.lines, newLine: draft)
+        tempSheet.lines.insert(draft, at: idx)
+        return DecimalEngine.evaluate(sheet: tempSheet, rates: rateTable).first(where: { $0.id == draft.id })
     }
 
     // MARK: - Editing & Keypad Operations
@@ -689,7 +694,9 @@ final class AppViewModel {
         undoStack.recordSnapshot(activeSheet.lines)
         var sheet = activeSheet
         let format = draftFormat ?? .currency(sheet.baseCurrency)
-        sheet.lines.append(TapeLine(label: draftLabel.trimmingCharacters(in: .whitespaces), formula: trimmed, format: format))
+        let newLine = TapeLine(label: draftLabel.trimmingCharacters(in: .whitespaces), formula: trimmed, format: format)
+        let idx = DecimalEngine.insertionIndexForNewItem(in: sheet.lines, newLine: newLine)
+        sheet.lines.insert(newLine, at: idx)
         activeSheet = sheet
 
         draftLabel = ""
@@ -705,13 +712,10 @@ final class AppViewModel {
         undoStack.recordSnapshot(activeSheet.lines)
         var sheet = activeSheet
         let newLine = TapeLine(label: parsed.label, formula: parsed.formula, format: .currency(sheet.baseCurrency))
-        // ha a lap egy összesítő sorral zárul (pl. „Készletérték = sum”), az új tétel elé kerül, így beleszámít
-        let sumWords = ["sum", "osszesen", "összesen"]
-        if let last = sheet.lines.last, sumWords.contains(last.formula.trimmingCharacters(in: .whitespaces).lowercased()) {
-            sheet.lines.insert(newLine, at: sheet.lines.count - 1)
-        } else {
-            sheet.lines.append(newLine)
-        }
+        // Ha a lapon van összesítő (`sum`) sor (akár ÁFA/Bruttó/Fejenként sorokkal utána, mint Számla vagy Közös utazás),
+        // az új tétel az első `sum` sor ELÉ kerül, így minden összesítés automatikusan frissül.
+        let idx = DecimalEngine.insertionIndexForNewItem(in: sheet.lines, newLine: newLine)
+        sheet.lines.insert(newLine, at: idx)
         activeSheet = sheet
         editingLineID = nil
         return true
@@ -720,15 +724,7 @@ final class AppViewModel {
     /// A lap összes sorának élő végösszege az alapdevizában (gyors lista lábléc).
     var sheetRunningTotal: Decimal? {
         let sheet = activeSheet
-        guard !sheet.lines.isEmpty else { return nil }
-        // Csak az alaptételek: összesítő (sum/prev) és más sorra hivatkozó sorok nélkül — különben duplán számolna.
-        let keywords = ["sum", "osszesen", "összesen", "prev", "elozo", "előző"]
-        let leaves = sheet.lines.filter { line in
-            let f = line.formula.lowercased()
-            guard !f.contains("@{") else { return false }
-            guard line.format.currencyCode != nil else { return false }
-            return !keywords.contains { f.contains($0) }
-        }
+        let leaves = sheet.lines.filter { DecimalEngine.isStandaloneItem($0) && $0.format.currencyCode != nil }
         guard !leaves.isEmpty else { return nil }
         var probe = sheet
         probe.lines = leaves
@@ -975,7 +971,8 @@ final class AppViewModel {
         undoStack.recordSnapshot(activeSheet.lines)
         let line = FXEngine.makeFrozenTapeLine(from: quote)
         var sheet = activeSheet
-        sheet.lines.append(line)
+        let idx = DecimalEngine.insertionIndexForNewItem(in: sheet.lines, newLine: line)
+        sheet.lines.insert(line, at: idx)
         activeSheet = sheet
         editingLineID = nil
         mode = .calculator

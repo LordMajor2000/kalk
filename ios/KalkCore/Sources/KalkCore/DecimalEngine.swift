@@ -63,6 +63,56 @@ public enum DecimalEngine {
             .joined(separator: " ")
     }
 
+    /// True if the formula uses `sum` / `osszesen` / `összesen` as a standalone keyword.
+    public static func formulaUsesSum(_ formula: String) -> Bool {
+        let pattern = #"(?<![\p{L}\p{N}_])(sum|osszesen|összesen)(?![\p{L}\p{N}_])"#
+        guard let rx = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return false
+        }
+        let range = NSRange(formula.startIndex..<formula.endIndex, in: formula)
+        return rx.firstMatch(in: formula, range: range) != nil
+    }
+
+    /// True if the formula uses `prev` / `elozo` / `előző` as a standalone keyword.
+    public static func formulaUsesPrev(_ formula: String) -> Bool {
+        let pattern = #"(?<![\p{L}\p{N}_])(prev|elozo|előző)(?![\p{L}\p{N}_])"#
+        guard let rx = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return false
+        }
+        let range = NSRange(formula.startIndex..<formula.endIndex, in: formula)
+        return rx.firstMatch(in: formula, range: range) != nil
+    }
+
+    /// True if a row is a standalone input item (not a subtotal, highlighted summary, or derived reference row).
+    public static func isStandaloneItem(_ line: TapeLine) -> Bool {
+        if line.isHighlightedResult { return false }
+        if line.formula.contains("@{") { return false }
+        if formulaUsesSum(line.formula) || formulaUsesPrev(line.formula) { return false }
+        return true
+    }
+
+    /// Smart insertion index for a newly added item: if the sheet contains a `sum` subtotal row
+    /// (even followed by VAT/gross/per-person rows, as in Invoice or Trip Split), standalone items
+    /// are inserted immediately before the first matching `sum` row so all downstream totals update.
+    public static func insertionIndexForNewItem(in lines: [TapeLine], newLine: TapeLine) -> Int {
+        guard isStandaloneItem(newLine) else { return lines.count }
+        if let sumIdx = lines.firstIndex(where: { row in
+            formulaUsesSum(row.formula) && formatsMatchForSum(row.format, newLine.format)
+        }) {
+            return sumIdx
+        }
+        return lines.count
+    }
+
+    private static func formatsMatchForSum(_ a: LineFormat, _ b: LineFormat) -> Bool {
+        switch (a, b) {
+        case (.currency, .currency): return true
+        case (.number, .number): return true
+        case (.percent, .percent): return true
+        default: return false
+        }
+    }
+
     /// Evaluates every line in the sheet from top to bottom with cascading Decimal precision.
     public static func evaluate(
         sheet: CalcSheet,
@@ -89,9 +139,10 @@ public enum DecimalEngine {
                 case .sum:
                     var total = Decimal(0)
                     for prev in results {
-                        if let v = prev.rawValue {
-                            total += convertIfNeeded(v, from: prev.line.format, to: line.format, targetCurrency: targetCurrency, rates: rates)
-                        }
+                        guard isStandaloneItem(prev.line),
+                              formatsMatchForSum(prev.line.format, line.format),
+                              let v = prev.rawValue else { continue }
+                        total += convertIfNeeded(v, from: prev.line.format, to: line.format, targetCurrency: targetCurrency, rates: rates)
                     }
                     return total
                 }
@@ -152,8 +203,23 @@ public enum DecimalEngine {
         case ref(TokenRef)
     }
 
+    private static func isThousandsSpace(in s: String, at spaceIdx: String.Index) -> Bool {
+        guard s[spaceIdx] == " " else { return false }
+        var cur = s.index(after: spaceIdx)
+        for _ in 0..<3 {
+            guard cur < s.endIndex, s[cur].isASCII, s[cur].isNumber else { return false }
+            cur = s.index(after: cur)
+        }
+        if cur < s.endIndex, s[cur].isNumber {
+            return false
+        }
+        return true
+    }
+
     private static func tokenize(_ expr: String) throws -> [Token] {
         let normalized = expr
+            .replacingOccurrences(of: "\u{202F}", with: " ")
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
             .replacingOccurrences(of: "×", with: "*")
             .replacingOccurrences(of: "÷", with: "/")
             .replacingOccurrences(of: "−", with: "-")
@@ -187,7 +253,7 @@ public enum DecimalEngine {
                 throw ParserError.invalidToken("@")
             }
 
-            // Number literal
+            // Number literal (supports space thousands grouping like "1 200" or "12 500 000.50")
             if ch.isNumber || ch == "." {
                 var numStr = ""
                 var hasDot = false
@@ -199,6 +265,8 @@ public enum DecimalEngine {
                     } else if c == "." && !hasDot {
                         hasDot = true
                         numStr.append(c)
+                        idx = normalized.index(after: idx)
+                    } else if c == " " && !hasDot && !numStr.isEmpty && isThousandsSpace(in: normalized, at: idx) {
                         idx = normalized.index(after: idx)
                     } else {
                         break
@@ -301,7 +369,11 @@ public enum DecimalEngine {
                 var left = try parseUnary()
                 if case .op("%")? = peek() {
                     consume()
-                    return (left, true)
+                    if case let .op(nextOp)? = peek(), nextOp == "*" || nextOp == "/" {
+                        left = left / Decimal(100)
+                    } else {
+                        return (left, true)
+                    }
                 }
                 while case let .op(op)? = peek(), op == "*" || op == "/" {
                     consume()

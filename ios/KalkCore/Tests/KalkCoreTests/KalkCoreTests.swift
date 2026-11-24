@@ -291,4 +291,79 @@ final class ClaudeAITests: XCTestCase {
         XCTAssertEqual(loaded?.sheetID, snap.sheetID)
         XCTAssertEqual(loaded?.mainValue, snap.mainValue)
     }
+
+    func testSumExcludesCountsPercentagesAndPriorSubtotals() {
+        let idItem1 = UUID()
+        let lines: [TapeLine] = [
+            TapeLine(id: idItem1, label: "Tétel 1", formula: "10000", format: .currency(.HUF)),
+            TapeLine(label: "Adagszám", formula: "4", format: .number),
+            TapeLine(label: "Kedvezmény %", formula: "15", format: .percent),
+            TapeLine(label: "Származtatott", formula: "\(DecimalEngine.token(for: idItem1)) * 2", format: .currency(.HUF)),
+            TapeLine(label: "Részösszeg", formula: "sum", format: .currency(.HUF)),
+            TapeLine(label: "Tétel 2", formula: "5000", format: .currency(.HUF)),
+            TapeLine(label: "Mindösszesen", formula: "sum", format: .currency(.HUF)),
+        ]
+        let sheet = CalcSheet(title: "Sum teszt", baseCurrency: .HUF, vatRate: 27, lines: lines)
+        let eval = DecimalEngine.evaluate(sheet: sheet)
+
+        // Részösszeg only sums Tétel 1 (10 000), ignoring Adagszám (4), Kedvezmény % (15), and Származtatott
+        XCTAssertEqual(eval[4].roundedValue, Decimal(10000))
+        // Mindösszesen sums Tétel 1 + Tétel 2 = 15 000, NOT double-counting Részösszeg!
+        XCTAssertEqual(eval[6].roundedValue, Decimal(15000))
+    }
+
+    func testThousandsSpaceGroupingInQuickEntryAndEngine() {
+        let parsed = QuickEntry.parse("liszt 1 200")
+        XCTAssertEqual(parsed?.label, "liszt")
+        XCTAssertEqual(parsed?.formula, "1 200")
+
+        let sheet = CalcSheet(
+            title: "Szóközök",
+            baseCurrency: .HUF,
+            vatRate: 27,
+            lines: [
+                TapeLine(label: "Liszt", formula: "1 200", format: .currency(.HUF)),
+                TapeLine(label: "Nagy tétel", formula: "12 500 000,50 * 2", format: .currency(.EUR)),
+            ]
+        )
+        let eval = DecimalEngine.evaluate(sheet: sheet)
+        XCTAssertEqual(eval[0].roundedValue, Decimal(1200))
+        XCTAssertEqual(eval[1].roundedValue, Decimal(25_000_001))
+    }
+
+    func testSmartInsertionBeforeSumInInvoiceAndTripSplit() {
+        var invoice = SheetTemplate.invoice.makeSheet(currency: .HUF, vatRate: 27, language: .hu)
+        let beforeGross = DecimalEngine.evaluate(sheet: invoice).last?.roundedValue
+        // Initial: 3*18000 (54000) + 42500 = 96500 net -> * 1.27 = 122 555 gross
+        XCTAssertEqual(beforeGross, Decimal(122555))
+
+        let newItem = TapeLine(label: "Kiszállítás", formula: "10 000", format: .currency(.HUF))
+        let idx = DecimalEngine.insertionIndexForNewItem(in: invoice.lines, newLine: newItem)
+        // Must insert at index 2 (right before "Nettó összesen = sum"), NOT at the end!
+        XCTAssertEqual(idx, 2)
+        invoice.lines.insert(newItem, at: idx)
+
+        let afterEval = DecimalEngine.evaluate(sheet: invoice)
+        // New net = 106 500 -> * 1.27 = 135 255 gross!
+        XCTAssertEqual(afterEval.last?.roundedValue, Decimal(135255))
+    }
+
+    func testPercentFollowedByMulOrDiv() {
+        let sheet = CalcSheet(
+            title: "Percent Precedence",
+            baseCurrency: .EUR,
+            vatRate: 27,
+            lines: [
+                TapeLine(label: "Additive", formula: "1000 + 27%", format: .number),
+                TapeLine(label: "VAT Divisor", formula: "1270 / (1 + vat%)", format: .number),
+                TapeLine(label: "Percent Then Mul", formula: "100 + 50% * 200", format: .number),
+                TapeLine(label: "Mul Then Percent", formula: "100 + 200 * 50%", format: .number),
+            ]
+        )
+        let eval = DecimalEngine.evaluate(sheet: sheet)
+        XCTAssertEqual(eval[0].roundedValue, Decimal(1270))
+        XCTAssertEqual(eval[1].roundedValue, Decimal(1000))
+        XCTAssertEqual(eval[2].roundedValue, Decimal(200))
+        XCTAssertEqual(eval[3].roundedValue, Decimal(200))
+    }
 }

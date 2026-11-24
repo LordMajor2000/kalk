@@ -105,7 +105,21 @@ object DecimalEngine {
                     val op = consume()
                     var right = parseUnary()
                     val isPercent = if (peek() == "%") {
-                        consume(); true
+                        consume()
+                        if (peek() == "*" || peek() == "/") {
+                            right = right.divide(BigDecimal(100), MC)
+                            while (peek() == "*" || peek() == "/") {
+                                val mulOp = consume()
+                                var r2 = parseUnary()
+                                if (peek() == "%") {
+                                    consume(); r2 = r2.divide(BigDecimal(100), MC)
+                                }
+                                right = if (mulOp == "*") right.multiply(r2, MC) else right.divide(r2, MC)
+                            }
+                            false
+                        } else {
+                            true
+                        }
                     } else {
                         while (peek() == "*" || peek() == "/") {
                             val mulOp = consume()
@@ -189,9 +203,25 @@ object DecimalEngine {
                 c.isWhitespace() -> i++
                 c in "+-*/()%" -> { tokens.add(c.toString()); i++ }
                 c.isDigit() || c == '.' -> {
-                    val start = i
-                    while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
-                    tokens.add(s.substring(start, i))
+                    val sb = StringBuilder()
+                    var hasDot = false
+                    while (i < s.length) {
+                        val ch = s[i]
+                        if (ch.isDigit()) {
+                            sb.append(ch); i++
+                        } else if (ch == '.' && !hasDot) {
+                            hasDot = true; sb.append(ch); i++
+                        } else if (ch == ' ' && !hasDot && sb.isNotEmpty()
+                            && i + 3 < s.length
+                            && s[i + 1].isDigit() && s[i + 2].isDigit() && s[i + 3].isDigit()
+                            && (i + 4 >= s.length || !s[i + 4].isDigit())
+                        ) {
+                            i++
+                        } else {
+                            break
+                        }
+                    }
+                    tokens.add(sb.toString())
                 }
                 c.isLetter() || c == '_' -> {
                     val start = i

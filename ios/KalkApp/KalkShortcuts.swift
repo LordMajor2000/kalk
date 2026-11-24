@@ -139,7 +139,8 @@ struct AddLineToSheetIntent: AppIntent {
 
         var sheet = sheets[0]
         let newLine = TapeLine(label: label, formula: formula, format: .currency(sheet.baseCurrency))
-        sheet.lines.append(newLine)
+        let idx = DecimalEngine.insertionIndexForNewItem(in: sheet.lines, newLine: newLine)
+        sheet.lines.insert(newLine, at: idx)
         sheet.updatedAt = Date()
         sheets[0] = sheet
 
