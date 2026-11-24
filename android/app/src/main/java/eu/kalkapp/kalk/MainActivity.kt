@@ -2,306 +2,239 @@ package eu.kalkapp.kalk
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import eu.kalkapp.kalk.engine.CurrencyCode
-import eu.kalkapp.kalk.engine.DecimalEngine
-import eu.kalkapp.kalk.engine.TapeLine
-import eu.kalkapp.kalk.ui.CoverScreenCalculator
-import eu.kalkapp.kalk.ui.KalkPalette
-import eu.kalkapp.kalk.ui.KalkThemeId
-import eu.kalkapp.kalk.ui.paletteFor
-import java.math.BigDecimal
+import eu.kalkapp.kalk.engine.AppMode
+import eu.kalkapp.kalk.ui.*
+import eu.kalkapp.kalk.viewmodel.KalkViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val vm: KalkViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            KalkAndroidRoot()
+            val p = vm.theme.palette
+            SideEffect {
+                val barStyle = if (p.isDark) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(p.background)
+            ) {
+                // Automatic detection for Galaxy Z Flip5 3.4" Cover Screen (Flex Window)
+                val isCoverScreen = maxWidth < 400.dp && maxHeight < 430.dp
+
+                if (isCoverScreen) {
+                    CoverScreenCalculator(vm = vm)
+                } else {
+                    KalkFullApp(vm = vm)
+                }
+
+                // Floating Toast notification
+                AnimatedVisibility(
+                    visible = vm.toastMessage != null,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 56.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(p.surfaceElevated)
+                            .border(1.dp, p.accent.copy(alpha = 0.5f), CircleShape)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = vm.toastMessage.orEmpty(),
+                            color = p.ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-fun KalkAndroidRoot() {
-    var themeId by remember { mutableStateOf(KalkThemeId.OBSIDIAN) }
-    val palette = remember(themeId) { paletteFor(themeId) }
-
-    // Adaptive layout: automatically detects Samsung Galaxy Z Flip5 Cover Screen (3.4" Flex Window)
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.background)
-            .safeDrawingPadding()
-    ) {
-        val isFlipCoverScreen = maxWidth < 400.dp && maxHeight < 430.dp
-        if (isFlipCoverScreen) {
-            CoverScreenCalculator(palette = palette)
-        } else {
-            FullScreenKalkApp(
-                palette = palette,
-                themeId = themeId,
-                onCycleTheme = {
-                    val all = KalkThemeId.entries
-                    themeId = all[(all.indexOf(themeId) + 1) % all.size]
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun FullScreenKalkApp(
-    palette: KalkPalette,
-    themeId: KalkThemeId,
-    onCycleTheme: () -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    var lines by remember {
-        mutableStateOf(
-            listOf(
-                TapeLine(label = "Bruttó ár", formula = "19990"),
-                TapeLine(label = "Nettó árbevétel", formula = "s1 / 1.27"),
-                TapeLine(label = "Beszerzés", formula = "6800"),
-                TapeLine(label = "Csomagolás + szállítás", formula = "450 + 1490"),
-                TapeLine(label = "Fedezet", formula = "s2 - s3 - s4", isHighlighted = true),
-            )
-        )
-    }
-    var editingId by remember { mutableStateOf<String?>(null) }
-    var draftFormula by remember { mutableStateOf("") }
-
-    val evaluated = remember(lines) { DecimalEngine.evaluateTape(lines) }
-    val activeLine = lines.firstOrNull { it.id == editingId }
-    val activeFormula = activeLine?.formula ?: draftFormula
-    val heroValue = remember(evaluated, editingId, draftFormula) {
-        if (editingId != null) {
-            evaluated.firstOrNull { it.line.id == editingId }?.value
-        } else if (draftFormula.isNotEmpty()) {
-            DecimalEngine.evaluateExpression(draftFormula)
-        } else {
-            evaluated.lastOrNull { it.line.isHighlighted }?.value ?: evaluated.lastOrNull()?.value
-        }
-    }
-
-    fun updateFormula(next: String) {
-        if (editingId != null) {
-            lines = lines.map { if (it.id == editingId) it.copy(formula = next) else it }
-        } else {
-            draftFormula = next
-        }
-    }
-
-    fun tapKey(k: String) {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        when (k) {
-            "AC" -> {
-                if (activeFormula.isNotEmpty()) updateFormula("")
-                else editingId = null
-            }
-            "⌫" -> if (activeFormula.isNotEmpty()) updateFormula(activeFormula.dropLast(1))
-            "=" -> {
-                if (editingId != null) {
-                    editingId = null
-                } else if (draftFormula.isNotBlank()) {
-                    lines = lines + TapeLine(label = "Tétel #${lines.size + 1}", formula = draftFormula)
-                    draftFormula = ""
-                }
-            }
-            else -> updateFormula(activeFormula + k)
-        }
-    }
+private fun KalkFullApp(vm: KalkViewModel) {
+    val p = vm.theme.palette
+    val hu = vm.hu
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .systemBarsPadding()
     ) {
-        // Header
+        // Top Header matching iOS ContentView 1:1
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "KALK",
-                color = palette.ink,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
-            )
-            Spacer(Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(palette.surface)
-                    .clickable(onClick = onCycleTheme)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            // Left: KalkMark + Active Mode Title
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                KalkMark(top = p.inkSecondary, bottom = p.accent, size = 26.dp)
+                val modeTitle = when (vm.mode) {
+                    AppMode.SIMPLE -> if (hu) "Számol" else "Calc"
+                    AppMode.CALCULATOR -> if (hu) "Szalag" else "Tape"
+                    AppMode.FX -> if (hu) "Árfolyam" else "FX"
+                    AppMode.SHEETS -> if (hu) "Lapok" else "Sheets"
+                }
                 Text(
-                    text = themeId.title,
-                    color = palette.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = modeTitle,
+                    color = p.ink,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.3).sp
                 )
             }
-        }
 
-        Spacer(Modifier.height(10.dp))
-
-        // Live Editable Tape
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(evaluated, key = { it.line.id }) { item ->
-                val isEd = item.line.id == editingId
-                val dimmed = editingId != null && !isEd && !item.line.isHighlighted
+            // Right: 4-mode capsule switcher + ✨ AI + ⚙️ Settings
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                // 4-icon capsule switcher
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isEd) palette.accentSoft else palette.background)
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            editingId = if (isEd) null else item.line.id
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .height(36.dp)
+                        .clip(CircleShape)
+                        .background(p.surface)
+                        .border(1.dp, p.border, CircleShape)
+                        .padding(3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.line.label,
-                            color = (if (item.line.isHighlighted) palette.accent else palette.ink)
-                                .copy(alpha = if (dimmed) 0.4f else 1f),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = item.line.formula.replace("*", "×").replace("/", "÷"),
-                            color = palette.inkMuted.copy(alpha = if (dimmed) 0.4f else 1f),
-                            fontSize = 11.5.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    Text(
-                        text = DecimalEngine.format(item.value, CurrencyCode.HUF, item.line.isPercent),
-                        color = (if (item.line.isHighlighted) palette.accent else palette.ink)
-                            .copy(alpha = if (dimmed) 0.4f else 1f),
-                        fontSize = if (item.line.isHighlighted) 18.sp else 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                    val modes = listOf(
+                        AppMode.SIMPLE to KalkGlyph.MODE_SIMPLE,
+                        AppMode.CALCULATOR to KalkGlyph.MODE_TAPE,
+                        AppMode.FX to KalkGlyph.MODE_FX,
+                        AppMode.SHEETS to KalkGlyph.MODE_SHEETS
                     )
-                }
-            }
-        }
-
-        // Open Borderless Hero Display
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp),
-            horizontalAlignment = Alignment.End
-        ) {
-            Text(
-                text = activeFormula.replace("*", "×").replace("/", "÷").ifEmpty { " " },
-                color = palette.inkMuted,
-                fontSize = 15.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1
-            )
-            Text(
-                text = DecimalEngine.format(heroValue ?: BigDecimal.ZERO, CurrencyCode.HUF),
-                color = palette.ink,
-                fontSize = 42.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        // Clean Borderless Keypad
-        val rows = listOf(
-            listOf("AC", "⌫", "%", "÷"),
-            listOf("7", "8", "9", "×"),
-            listOf("4", "5", "6", "−"),
-            listOf("1", "2", "3", "+"),
-            listOf("00", "0", ",", "="),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rows.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    row.forEach { k ->
-                        val isEq = k == "="
-                        val isOp = k in listOf("÷", "×", "−", "+")
-                        val isFn = k in listOf("AC", "⌫", "%")
-                        val bg = when {
-                            isEq -> palette.accent
-                            isOp -> palette.accentSoft
-                            isFn -> palette.keyFn
-                            else -> palette.key
-                        }
-                        val fg = when {
-                            isEq -> palette.accentInk
-                            isOp -> palette.accent
-                            isFn -> palette.inkSecondary
-                            else -> palette.ink
-                        }
+                    modes.forEach { (m, glyph) ->
+                        val active = vm.mode == m
                         Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(58.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(bg)
-                                .clickable {
-                                    tapKey(
-                                        when (k) {
-                                            "÷" -> "/"
-                                            "×" -> "*"
-                                            "−" -> "-"
-                                            "," -> "."
-                                            else -> k
-                                        }
-                                    )
-                                },
+                                .height(30.dp)
+                                .widthIn(min = 34.dp)
+                                .clip(CircleShape)
+                                .background(if (active) p.accent else Color.Transparent)
+                                .clickable { vm.mode = m }
+                                .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = k,
-                                color = fg,
-                                fontSize = if (isOp || isEq) 24.sp else 21.sp,
-                                fontWeight = if (isEq) FontWeight.Bold else FontWeight.Medium
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                KalkVectorIcon(
+                                    glyph = glyph,
+                                    tint = if (active) p.accentInk else p.inkSecondary,
+                                    size = 15.dp
+                                )
+                                if (m == AppMode.SHEETS && vm.sheets.isNotEmpty()) {
+                                    Text(
+                                        text = vm.sheets.size.toString(),
+                                        color = if (active) p.accentInk else p.inkMuted,
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+
+                // ✨ AI Assistant button
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(p.accentSoft)
+                        .border(1.dp, p.accent.copy(alpha = 0.35f), CircleShape)
+                        .clickable { vm.showAIAssistant = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    KalkVectorIcon(KalkGlyph.SPARKLES, p.accent, 16.dp)
+                }
+
+                // ⚙️ Settings button
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(p.surface)
+                        .border(1.dp, p.border, CircleShape)
+                        .clickable { vm.showSettings = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    KalkVectorIcon(KalkGlyph.GEAR, p.inkSecondary, 16.dp)
+                }
             }
         }
+
+        // Active Mode Screen
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (vm.mode) {
+                AppMode.SIMPLE -> SimpleCalculatorScreen(vm = vm)
+                AppMode.CALCULATOR -> TapeCalculatorScreen(vm = vm)
+                AppMode.FX -> FXScreen(vm = vm)
+                AppMode.SHEETS -> SheetsScreen(vm = vm)
+            }
+        }
+    }
+
+    if (vm.showAIAssistant) {
+        AIAssistantModal(vm = vm, onDismiss = { vm.showAIAssistant = false })
+    }
+    if (vm.showAIImport) {
+        AIImportModal(vm = vm, onDismiss = { vm.showAIImport = false })
+    }
+    if (vm.showSettings) {
+        SettingsModal(vm = vm, onDismiss = { vm.showSettings = false })
     }
 }
