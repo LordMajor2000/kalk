@@ -1,7 +1,11 @@
 package eu.kalkapp.kalk.ui
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -12,7 +16,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -24,20 +27,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kalkapp.kalk.engine.AppLanguage
@@ -61,7 +68,11 @@ data class ThemePalette(
     val positive: Color,
     val positiveSoft: Color,
     val warning: Color,
-    val danger: Color
+    val danger: Color,
+    val accentHex: Int,
+    val bgHex: Int,
+    val surfaceHex: Int,
+    val inkHex: Int
 ) {
     companion object {
         fun dark(
@@ -81,15 +92,19 @@ data class ThemePalette(
                 ink = Color(0xFF000000 or ink),
                 inkSecondary = Color(0xFF000000 or ink2),
                 inkMuted = Color(0xFF000000 or ink3),
-                border = Color.White.copy(alpha = 0.07f),
-                borderStrong = Color.White.copy(alpha = 0.15f),
+                border = Color.White.copy(alpha = 0.08f),
+                borderStrong = Color.White.copy(alpha = 0.16f),
                 accent = acc,
                 accentInk = Color(0xFF000000 or accentInk),
-                accentSoft = acc.copy(alpha = 0.14f),
+                accentSoft = acc.copy(alpha = 0.15f),
                 positive = pos,
-                positiveSoft = pos.copy(alpha = 0.13f),
+                positiveSoft = pos.copy(alpha = 0.14f),
                 warning = Color(0xFFF2B544),
-                danger = Color(0xFF000000 or danger)
+                danger = Color(0xFF000000 or danger),
+                accentHex = (0xFF000000 or accent).toInt(),
+                bgHex = (0xFF000000 or bg).toInt(),
+                surfaceHex = (0xFF000000 or surface).toInt(),
+                inkHex = (0xFF000000 or ink).toInt()
             )
         }
 
@@ -115,11 +130,15 @@ data class ThemePalette(
                 borderStrong = inkCol.copy(alpha = 0.16f),
                 accent = acc,
                 accentInk = Color(0xFF000000 or accentInk),
-                accentSoft = acc.copy(alpha = 0.11f),
+                accentSoft = acc.copy(alpha = 0.12f),
                 positive = pos,
-                positiveSoft = pos.copy(alpha = 0.11f),
+                positiveSoft = pos.copy(alpha = 0.12f),
                 warning = Color(0xFFB7791F),
-                danger = Color(0xFF000000 or danger)
+                danger = Color(0xFF000000 or danger),
+                accentHex = (0xFF000000 or accent).toInt(),
+                bgHex = (0xFF000000 or bg).toInt(),
+                surfaceHex = (0xFF000000 or surface).toInt(),
+                inkHex = (0xFF000000 or ink).toInt()
             )
         }
     }
@@ -197,7 +216,25 @@ enum class AppTheme(val raw: String) {
 }
 
 /**
- * KALK signature mark: two offset capsules representing "=" and two currencies sliding past each other.
+ * Tabular numeral style helper so digits never jitter during live typing or animations.
+ */
+fun tabularStyle(
+    fontSize: TextUnit,
+    fontWeight: FontWeight = FontWeight.Bold,
+    color: Color = Color.Unspecified,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    mono: Boolean = false
+): TextStyle = TextStyle(
+    color = color,
+    fontSize = fontSize,
+    fontWeight = fontWeight,
+    fontFamily = if (mono) FontFamily.Monospace else FontFamily.SansSerif,
+    fontFeatureSettings = "tnum",
+    letterSpacing = letterSpacing
+)
+
+/**
+ * KALK signature mark: two offset capsules with subtle glow on the bottom bar.
  */
 @Composable
 fun KalkMark(
@@ -211,22 +248,29 @@ fun KalkMark(
         inf.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             label = "phase"
         ).value
     } else 0f
 
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
-        val h = w * 0.14f
-        val barW = w * 0.54f
-        val topX = w * (0.19f + 0.04f * shift)
-        val botX = w * (0.27f - 0.04f * shift)
+        val h = w * 0.135f
+        val barW = w * 0.52f
+        val topX = w * (0.195f + 0.045f * shift)
+        val botX = w * (0.275f - 0.045f * shift)
         drawRoundRect(
             color = top,
-            topLeft = Offset(topX, w * 0.30f),
+            topLeft = Offset(topX, w * 0.31f),
             size = Size(barW, h),
             cornerRadius = CornerRadius(h / 2f, h / 2f)
+        )
+        // Soft ambient glow under accent capsule
+        drawRoundRect(
+            color = bottom.copy(alpha = 0.28f),
+            topLeft = Offset(botX - w * 0.02f, w * 0.55f + w * 0.02f),
+            size = Size(barW + w * 0.04f, h + w * 0.04f),
+            cornerRadius = CornerRadius(h, h)
         )
         drawRoundRect(
             color = bottom,
@@ -247,28 +291,44 @@ fun CurrencyMonogram(
     size: Dp = 36.dp,
     highlighted: Boolean = false
 ) {
+    val shape = RoundedCornerShape(size * 0.32f)
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.3f))
-            .background(if (highlighted) palette.accentSoft else palette.surfaceElevated)
+            .clip(shape)
+            .background(
+                if (highlighted) {
+                    Brush.linearGradient(
+                        listOf(palette.accent.copy(alpha = 0.24f), palette.accent.copy(alpha = 0.10f))
+                    )
+                } else {
+                    Brush.linearGradient(
+                        listOf(palette.surfaceElevated, palette.surface)
+                    )
+                }
+            )
             .border(
                 width = 1.dp,
-                color = if (highlighted) palette.accent.copy(alpha = 0.5f) else palette.border,
-                shape = RoundedCornerShape(size * 0.3f)
+                color = if (highlighted) palette.accent.copy(alpha = 0.55f) else palette.borderStrong,
+                shape = shape
             ),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = code.symbol,
-            color = if (highlighted) palette.accent else palette.ink,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = if (code.symbol.length > 2) 11.sp else 14.sp
+            style = tabularStyle(
+                fontSize = if (code.symbol.length > 2) 11.sp else 14.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (highlighted) palette.accent else palette.ink,
+                mono = true
+            )
         )
     }
 }
 
+/**
+ * True physics-animated sliding pill segment (matches iOS `matchedGeometryEffect` SlidingSegment!).
+ */
 @Composable
 fun <T> SlidingSegment(
     items: List<Pair<T, String>>,
@@ -278,63 +338,118 @@ fun <T> SlidingSegment(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
-    Row(
+    val selectedIdx = items.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val count = items.size.coerceAtLeast(1)
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(36.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .height(38.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(palette.background)
-            .border(1.dp, palette.border, RoundedCornerShape(11.dp))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+            .padding(3.dp)
     ) {
-        items.forEach { (item, label) ->
-            val active = item == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (active) palette.surfaceElevated else Color.Transparent)
-                    .clickable {
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        onSelect(item)
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    color = if (active) palette.ink else palette.inkMuted,
-                    fontSize = 12.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1
+        val pillWidth = maxWidth / count
+        val animatedOffset by animateDpAsState(
+            targetValue = pillWidth * selectedIdx,
+            animationSpec = spring(dampingRatio = 0.76f, stiffness = 520f),
+            label = "segmentSlide"
+        )
+
+        // Sliding elevated pill
+        Box(
+            modifier = Modifier
+                .offset(x = animatedOffset)
+                .width(pillWidth)
+                .fillMaxHeight()
+                .shadow(if (palette.isDark) 2.dp else 1.dp, RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(9.dp))
+                .background(palette.surfaceElevated)
+                .border(0.8.dp, palette.borderStrong, RoundedCornerShape(9.dp))
+        )
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            items.forEach { (item, label) ->
+                val active = item == selected
+                val textColor by animateColorAsState(
+                    targetValue = if (active) palette.ink else palette.inkMuted,
+                    animationSpec = tween(180),
+                    label = "segText"
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            if (item != selected) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                onSelect(item)
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = textColor,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
 }
 
+/**
+ * Tactile spring key press modifier with instant brightness flash & crisp haptics (matches iOS KeyPressStyle!).
+ */
 fun Modifier.kalkKeyClickable(
-    pressedScale: Float = 0.93f,
+    pressedScale: Float = 0.92f,
+    flashColor: Color = Color.White,
     onClick: () -> Unit
 ): Modifier = composed {
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
+
+    LaunchedEffect(isPressed) {
+        if (isPressed) {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        }
+    }
+
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 600f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = 750f
+        ),
         label = "keyScale"
     )
+    val flashAlpha by animateFloatAsState(
+        targetValue = if (isPressed) 0.11f else 0f,
+        animationSpec = if (isPressed) tween(35) else tween(220),
+        label = "keyFlash"
+    )
+
     this
         .scale(scale)
+        .drawWithContent {
+            drawContent()
+            if (flashAlpha > 0.005f) {
+                drawRect(color = flashColor.copy(alpha = flashAlpha))
+            }
+        }
         .clickable(
             interactionSource = interaction,
-            indication = null
-        ) {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            onClick()
-        }
+            indication = null,
+            onClick = onClick
+        )
 }
 
 enum class KalkGlyph {
@@ -356,7 +471,6 @@ fun KalkVectorIcon(
 
         when (glyph) {
             KalkGlyph.MODE_SIMPLE -> {
-                // Plus over minus (±)
                 drawLine(tint, Offset(w * 0.5f, h * 0.18f), Offset(w * 0.5f, h * 0.54f), strokeWidth = sw, cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.30f, h * 0.36f), Offset(w * 0.70f, h * 0.36f), strokeWidth = sw, cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.28f, h * 0.76f), Offset(w * 0.72f, h * 0.76f), strokeWidth = sw, cap = StrokeCap.Round)
@@ -368,7 +482,6 @@ fun KalkVectorIcon(
                 drawLine(tint, Offset(w * 0.34f, h * 0.68f), Offset(w * 0.54f, h * 0.68f), strokeWidth = sw, cap = StrokeCap.Round)
             }
             KalkGlyph.MODE_FX -> {
-                // Left-right exchange arrows
                 drawLine(tint, Offset(w * 0.20f, h * 0.36f), Offset(w * 0.80f, h * 0.36f), strokeWidth = sw, cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.62f, h * 0.20f), Offset(w * 0.80f, h * 0.36f), strokeWidth = sw, cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.62f, h * 0.52f), Offset(w * 0.80f, h * 0.36f), strokeWidth = sw, cap = StrokeCap.Round)

@@ -13,6 +13,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kalkapp.kalk.engine.*
 import eu.kalkapp.kalk.ui.AppTheme
+import eu.kalkapp.kalk.widget.KalkWidgets
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -38,6 +39,13 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
 
     // Navigation & Global Settings
     var mode by mutableStateOf(AppMode.SIMPLE)
+    var modeDirection by mutableStateOf(1)
+
+    fun switchMode(target: AppMode) {
+        if (target == mode) return
+        modeDirection = if (target.ordinal >= mode.ordinal) 1 else -1
+        mode = target
+    }
     var language by mutableStateOf(AppLanguage.fromCode(prefs.getString("language", "hu") ?: "hu"))
     var theme by mutableStateOf(AppTheme.fromRaw(prefs.getString("theme", "graphite") ?: "graphite"))
     var defaultCurrency by mutableStateOf(CurrencyCode.fromRaw(prefs.getString("defaultCurrency", "HUF") ?: "HUF"))
@@ -170,6 +178,7 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
             sheets.forEach { arr.put(it.toJson()) }
             sheetsFile.writeText(arr.toString(), Charsets.UTF_8)
             prefs.edit().putString("activeSheetId", activeSheetId).apply()
+            KalkWidgets.updateAll(getApplication())
         }
     }
 
@@ -184,17 +193,20 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
     fun updateLanguage(lang: AppLanguage) {
         language = lang
         prefs.edit().putString("language", lang.code).apply()
+        KalkWidgets.updateAll(getApplication())
     }
 
     fun updateTheme(newTheme: AppTheme) {
         theme = newTheme
         prefs.edit().putString("theme", newTheme.raw).apply()
+        KalkWidgets.updateAll(getApplication())
     }
 
     fun updateDefaultVAT(newVat: BigDecimal) {
         val clamped = newVat.max(BigDecimal.ZERO).min(BigDecimal("100"))
         defaultVAT = clamped
         prefs.edit().putString("defaultVAT", clamped.stripTrailingZeros().toPlainString()).apply()
+        KalkWidgets.updateAll(getApplication())
 
         // Recompute if Simple VAT is locked!
         val base = simpleVATBaseFormula
@@ -552,7 +564,8 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
         redoStack.clear()
         activeSheetId = id
         prefs.edit().putString("activeSheetId", id).apply()
-        mode = AppMode.CALCULATOR
+        KalkWidgets.updateAll(getApplication())
+        switchMode(AppMode.CALCULATOR)
     }
 
     fun createNewSheet(template: SheetTemplate) {
@@ -989,6 +1002,7 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
                 .onSuccess { fresh ->
                     rateTable = fresh
                     prefs.edit().putString("cached_ecb_rates", fresh.toJson().toString()).apply()
+                    KalkWidgets.updateAll(getApplication())
                     if (showFeedback) showToast(if (hu) "EKB árfolyam frissítve (${fresh.publicationDate})" else "ECB rates updated")
                 }
                 .onFailure {

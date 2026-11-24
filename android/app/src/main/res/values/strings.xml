@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KALK</string>
+    <string name="widget_sheet_label">KALK Munkalap &amp; EUR</string>
+    <string name="widget_sheet_desc">Aktív munkalap fő eredménye, tételei és élő EKB EUR árfolyam</string>
+    <string name="widget_calc_label">KALK ÁFA Gyorsszámoló</string>
+    <string name="widget_calc_desc">Interaktív számológép egyszeri +ÁFA / −ÁFA zárral (kezdő- és fedélképernyőre)</string>
+</resources>

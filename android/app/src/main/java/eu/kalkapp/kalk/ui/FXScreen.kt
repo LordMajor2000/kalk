@@ -1,8 +1,14 @@
 package eu.kalkapp.kalk.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -33,6 +40,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -60,11 +68,10 @@ fun FXScreen(vm: KalkViewModel) {
     var swapCount by remember { mutableIntStateOf(0) }
     val swapAngle by animateFloatAsState(
         targetValue = swapCount * 180f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 400f),
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
         label = "swapRot"
     )
 
-    // Live Revolut refresh while on FX screen
     LaunchedEffect(vm.fxFrom, vm.fxTo, vm.fxAmountString, vm.fxProvider) {
         if (vm.fxProvider == FXProvider.REVOLUT) {
             delay(350)
@@ -86,10 +93,10 @@ fun FXScreen(vm: KalkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(p.surface)
-                        .border(1.dp, p.border, RoundedCornerShape(18.dp))
-                        .padding(14.dp)
+                        .border(1.dp, p.border, RoundedCornerShape(20.dp))
+                        .padding(15.dp)
                 ) {
                     Text(
                         text = if (hu) "KÜLDESZ" else "YOU SEND",
@@ -106,9 +113,10 @@ fun FXScreen(vm: KalkViewModel) {
                     ) {
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(13.dp))
                                 .background(p.surfaceElevated)
-                                .clickable { pickingForSource = true }
+                                .border(1.dp, p.borderStrong, RoundedCornerShape(13.dp))
+                                .kalkKeyClickable(0.95f) { pickingForSource = true }
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -116,10 +124,7 @@ fun FXScreen(vm: KalkViewModel) {
                             CurrencyMonogram(vm.fxFrom, p, size = 30.dp, highlighted = true)
                             Text(
                                 text = vm.fxFrom.name,
-                                color = p.ink,
-                                fontSize = 15.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
+                                style = tabularStyle(15.sp, FontWeight.Bold, p.ink, mono = true)
                             )
                             KalkVectorIcon(KalkGlyph.CHEVRON_DOWN, p.inkMuted, 12.dp)
                         }
@@ -128,13 +133,7 @@ fun FXScreen(vm: KalkViewModel) {
                             value = vm.fxAmountString,
                             onValueChange = { vm.fxAmountString = it },
                             singleLine = true,
-                            textStyle = TextStyle(
-                                color = p.ink,
-                                fontSize = 26.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.End
-                            ),
+                            textStyle = tabularStyle(27.sp, FontWeight.Bold, p.ink, mono = true).copy(textAlign = TextAlign.End),
                             cursorBrush = SolidColor(p.accent),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
@@ -146,10 +145,10 @@ fun FXScreen(vm: KalkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(p.surface)
-                        .border(1.dp, p.borderStrong, RoundedCornerShape(18.dp))
-                        .padding(14.dp)
+                        .border(1.dp, p.borderStrong, RoundedCornerShape(20.dp))
+                        .padding(15.dp)
                 ) {
                     Text(
                         text = if (hu) "KAPSZ (NETTÓ)" else "YOU GET (NET)",
@@ -166,9 +165,10 @@ fun FXScreen(vm: KalkViewModel) {
                     ) {
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(13.dp))
                                 .background(p.surfaceElevated)
-                                .clickable { pickingForSource = false }
+                                .border(1.dp, p.borderStrong, RoundedCornerShape(13.dp))
+                                .kalkKeyClickable(0.95f) { pickingForSource = false }
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -176,31 +176,30 @@ fun FXScreen(vm: KalkViewModel) {
                             CurrencyMonogram(vm.fxTo, p, size = 30.dp)
                             Text(
                                 text = vm.fxTo.name,
-                                color = p.ink,
-                                fontSize = 15.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
+                                style = tabularStyle(15.sp, FontWeight.Bold, p.ink, mono = true)
                             )
                             KalkVectorIcon(KalkGlyph.CHEVRON_DOWN, p.inkMuted, 12.dp)
                         }
 
                         val formattedNet = Formatting.formatCurrency(quote.netTargetAmount, vm.fxTo, vm.language)
-                        Text(
-                            text = formattedNet,
-                            color = p.accent,
-                            fontSize = 26.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            modifier = Modifier.clickable { vm.copyToClipboard(formattedNet) }
-                        )
+                        AnimatedContent(
+                            targetState = formattedNet,
+                            transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(90)) },
+                            label = "fxNet"
+                        ) { netStr ->
+                            Text(
+                                text = netStr,
+                                style = tabularStyle(26.sp, FontWeight.Bold, p.accent, mono = true),
+                                maxLines = 1,
+                                modifier = Modifier.clickable { vm.copyToClipboard(netStr) }
+                            )
+                        }
                     }
 
                     Spacer(Modifier.height(10.dp))
                     HorizontalDivider(color = p.border)
                     Spacer(Modifier.height(8.dp))
 
-                    // Effective rate + fee breakdown row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -214,10 +213,7 @@ fun FXScreen(vm: KalkViewModel) {
                             )
                             Text(
                                 text = "1 ${vm.fxFrom.name} = ${Formatting.formatDecimal(quote.effectiveRate, 4, 2, vm.language)} ${vm.fxTo.name}",
-                                color = p.ink,
-                                fontSize = 12.5.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
+                                style = tabularStyle(12.5.sp, FontWeight.Bold, p.ink, mono = true)
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -234,10 +230,7 @@ fun FXScreen(vm: KalkViewModel) {
                                 } else {
                                     if (hu) "0 (díjmentes)" else "0 (no fee)"
                                 },
-                                color = feeCol,
-                                fontSize = 12.5.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
+                                style = tabularStyle(12.5.sp, FontWeight.Bold, feeCol, mono = true)
                             )
                         }
                     }
@@ -249,11 +242,12 @@ fun FXScreen(vm: KalkViewModel) {
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(y = (-14).dp)
-                    .size(40.dp)
+                    .size(42.dp)
+                    .shadow(8.dp, CircleShape)
                     .clip(CircleShape)
                     .background(p.surfaceElevated)
                     .border(1.5.dp, p.borderStrong, CircleShape)
-                    .kalkKeyClickable(0.9f) {
+                    .kalkKeyClickable(0.88f) {
                         swapCount++
                         vm.swapFXCurrencies()
                     },
@@ -269,9 +263,9 @@ fun FXScreen(vm: KalkViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(p.surface)
-                .border(1.dp, p.border, RoundedCornerShape(18.dp))
+                .border(1.dp, p.border, RoundedCornerShape(20.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -347,7 +341,6 @@ fun FXScreen(vm: KalkViewModel) {
                         )
                     }
 
-                    // Live Revolut status
                     val live = vm.revolutLiveForPair
                     val statusText = when {
                         live != null -> {
@@ -425,7 +418,7 @@ fun FXScreen(vm: KalkViewModel) {
             }
         }
 
-        // Interactive Trading Chart (Collapsible)
+        // Interactive Trading Chart
         val summary = vm.fxChartSummary
         val chartColor = if (summary.isPlaceholder) p.inkMuted else if (summary.isPositive) p.positive else p.danger
 
@@ -433,24 +426,21 @@ fun FXScreen(vm: KalkViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(p.surface)
-                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
-                    .clickable { showChart = true }
+                    .border(1.dp, p.border, RoundedCornerShape(15.dp))
+                    .kalkKeyClickable(0.97f) { showChart = true }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 KalkVectorIcon(KalkGlyph.CHART, chartColor, 16.dp)
-                Text("${vm.fxFrom.name}/${vm.fxTo.name}", color = p.ink, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                Text("${vm.fxFrom.name}/${vm.fxTo.name}", style = tabularStyle(13.sp, FontWeight.Bold, p.ink, mono = true))
                 if (!summary.isPlaceholder) {
                     Text(
                         text = "${if (summary.isPositive) "+" else ""}${Formatting.formatDecimal(summary.changePercent, 2, 2, vm.language)}% · ${vm.fxTimeframe.label(vm.language)}",
-                        color = chartColor,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold
+                        style = tabularStyle(12.sp, FontWeight.SemiBold, chartColor, mono = true)
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -466,13 +456,15 @@ fun FXScreen(vm: KalkViewModel) {
         }
 
         // Insert Frozen FX into Tape CTA
+        val ctaShape = RoundedCornerShape(16.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
-                .clip(RoundedCornerShape(15.dp))
+                .height(52.dp)
+                .shadow(10.dp, ctaShape, spotColor = p.accent)
+                .clip(ctaShape)
                 .background(p.accent)
-                .kalkKeyClickable(0.97f) { vm.insertFrozenFXIntoTape() },
+                .kalkKeyClickable(0.96f) { vm.insertFrozenFXIntoTape() },
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -486,7 +478,6 @@ fun FXScreen(vm: KalkViewModel) {
         Spacer(Modifier.height(12.dp))
     }
 
-    // Currency Picker Bottom Sheet (Typographic Monograms — NO emoji flags!)
     if (pickingForSource != null) {
         val isSource = pickingForSource == true
         ModalBottomSheet(
@@ -519,7 +510,7 @@ fun FXScreen(vm: KalkViewModel) {
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (selected) p.accentSoft else p.surface)
                                 .border(1.dp, if (selected) p.accent else p.border, RoundedCornerShape(14.dp))
-                                .clickable {
+                                .kalkKeyClickable(0.97f) {
                                     if (isSource) vm.setFXPair(code, vm.fxTo) else vm.setFXPair(vm.fxFrom, code)
                                     pickingForSource = null
                                 }
@@ -564,13 +555,7 @@ private fun FXFieldBox(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(
-                color = palette.ink,
-                fontSize = 14.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.End
-            ),
+            textStyle = tabularStyle(14.sp, FontWeight.Bold, palette.ink, mono = true).copy(textAlign = TextAlign.End),
             cursorBrush = SolidColor(palette.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.width(86.dp),
@@ -596,6 +581,13 @@ private fun FXTradingChartCard(
     val hu = vm.hu
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
 
+    // Smooth left-to-right chart draw reveal animation!
+    val drawReveal = remember { Animatable(0f) }
+    LaunchedEffect(summary.points.firstOrNull()?.dateString, summary.points.size, vm.fxFrom, vm.fxTo) {
+        drawReveal.snapTo(0.15f)
+        drawReveal.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
+    }
+
     val pts = summary.points
     val activeIdx = scrubFraction?.let { f ->
         ((pts.size - 1) * f).toInt().coerceIn(0, (pts.size - 1).coerceAtLeast(0))
@@ -607,9 +599,9 @@ private fun FXTradingChartCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(p.surface)
-            .border(1.dp, p.border, RoundedCornerShape(18.dp))
+            .border(1.dp, p.border, RoundedCornerShape(20.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -622,18 +614,12 @@ private fun FXTradingChartCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "${vm.fxFrom.name} / ${vm.fxTo.name}",
-                        color = p.ink,
-                        fontSize = 14.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold
+                        style = tabularStyle(14.sp, FontWeight.Bold, p.ink, mono = true)
                     )
                     if (!summary.isPlaceholder) {
                         Text(
                             text = "${if (summary.isPositive) "+" else ""}${Formatting.formatDecimal(summary.changePercent, 2, 2, vm.language)}%",
-                            color = chartColor,
-                            fontSize = 11.5.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
+                            style = tabularStyle(11.5.sp, FontWeight.Bold, chartColor, mono = true),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(chartColor.copy(alpha = 0.14f))
@@ -643,9 +629,7 @@ private fun FXTradingChartCard(
                 }
                 Text(
                     text = "${Formatting.formatDecimal(headlineRate, 4, 2, vm.language)} ${vm.fxTo.name} · $headlineDate",
-                    color = p.inkSecondary,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    style = tabularStyle(12.sp, FontWeight.Medium, p.inkSecondary, mono = true)
                 )
             }
 
@@ -661,7 +645,6 @@ private fun FXTradingChartCard(
             }
         }
 
-        // Timeframe selector: 1H · 1HÓ · 3HÓ · 1ÉV
         SlidingSegment(
             items = FXTimeframe.entries.map { it to it.label(vm.language) },
             selected = vm.fxTimeframe,
@@ -672,13 +655,12 @@ private fun FXTradingChartCard(
             palette = p
         )
 
-        // Interactive Canvas Line + Area + Touch Scrubbing Crosshair
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(145.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(p.background.copy(alpha = 0.55f))
+                .height(150.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(p.background.copy(alpha = 0.6f))
                 .pointerInput(pts) {
                     detectDragGestures(
                         onDragStart = { offset ->
@@ -716,7 +698,6 @@ private fun FXTradingChartCard(
                     return h - (norm * (h * 0.84f) + h * 0.08f)
                 }
 
-                // Avg dashed line
                 val avgY = yAt(summary.avgRate.toDouble())
                 drawLine(
                     color = p.inkMuted.copy(alpha = 0.35f),
@@ -743,59 +724,45 @@ private fun FXTradingChartCard(
                 fillPath.lineTo(w, h)
                 fillPath.close()
 
-                drawPath(
-                    path = fillPath,
-                    brush = Brush.verticalGradient(
-                        listOf(chartColor.copy(alpha = 0.26f), Color.Transparent)
+                clipRect(right = w * drawReveal.value) {
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(
+                            listOf(chartColor.copy(alpha = 0.28f), Color.Transparent)
+                        )
                     )
-                )
-                drawPath(
-                    path = linePath,
-                    color = chartColor,
-                    style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
+                    drawPath(
+                        path = linePath,
+                        color = chartColor,
+                        style = Stroke(width = 3.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
 
-                // Scrubbing crosshair or end dot
                 val sel = activeIdx ?: (pts.size - 1)
                 val sx = xAt(sel)
                 val sy = yAt(pts[sel].doubleRate)
                 if (activeIdx != null) {
                     drawLine(
-                        color = p.inkSecondary.copy(alpha = 0.6f),
+                        color = p.inkSecondary.copy(alpha = 0.65f),
                         start = Offset(sx, 0f),
                         end = Offset(sx, h),
-                        strokeWidth = 1.5f
+                        strokeWidth = 1.6f
                     )
                 }
+                drawCircle(color = chartColor.copy(alpha = 0.25f), radius = 12f, center = Offset(sx, sy))
                 drawCircle(color = p.surface, radius = 6.5f, center = Offset(sx, sy))
                 drawCircle(color = chartColor, radius = 4.5f, center = Offset(sx, sy))
             }
         }
 
-        // MIN · ÁTLAG · MAX range bar
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "MIN ${Formatting.formatDecimal(summary.minRate, 2, 2, vm.language)}",
-                    color = p.inkMuted,
-                    fontSize = 10.5.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-                Text(
-                    text = "${if (hu) "ÁTL" else "AVG"} ${Formatting.formatDecimal(summary.avgRate, 2, 2, vm.language)}",
-                    color = p.inkSecondary,
-                    fontSize = 10.5.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-                Text(
-                    text = "MAX ${Formatting.formatDecimal(summary.maxRate, 2, 2, vm.language)}",
-                    color = p.inkMuted,
-                    fontSize = 10.5.sp,
-                    fontFamily = FontFamily.Monospace
-                )
+                Text("MIN ${Formatting.formatDecimal(summary.minRate, 2, 2, vm.language)}", style = tabularStyle(10.5.sp, FontWeight.Normal, p.inkMuted, mono = true))
+                Text("${if (hu) "ÁTL" else "AVG"} ${Formatting.formatDecimal(summary.avgRate, 2, 2, vm.language)}", style = tabularStyle(10.5.sp, FontWeight.SemiBold, p.inkSecondary, mono = true))
+                Text("MAX ${Formatting.formatDecimal(summary.maxRate, 2, 2, vm.language)}", style = tabularStyle(10.5.sp, FontWeight.Normal, p.inkMuted, mono = true))
             }
             Box(
                 modifier = Modifier
@@ -804,9 +771,14 @@ private fun FXTradingChartCard(
                     .clip(CircleShape)
                     .background(p.surfaceElevated)
             ) {
+                val animatedRange by animateFloatAsState(
+                    targetValue = summary.rangePosition.coerceIn(0.05f, 1f),
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 360f),
+                    label = "rangeBar"
+                )
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(summary.rangePosition.coerceIn(0.05f, 1f))
+                        .fillMaxWidth(animatedRange)
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(chartColor)

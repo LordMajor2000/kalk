@@ -1,6 +1,13 @@
 package eu.kalkapp.kalk.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -76,15 +84,14 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Sheet selector + actions menu
             Box(modifier = Modifier.weight(1f, fill = false)) {
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(p.surface)
-                        .border(1.dp, p.border, CircleShape)
-                        .clickable { showSheetMenu = true }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .border(1.dp, p.borderStrong, CircleShape)
+                        .kalkKeyClickable(0.96f) { showSheetMenu = true }
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -125,10 +132,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                     HorizontalDivider(color = p.border)
                     DropdownMenuItem(
                         text = { Text(if (hu) "+ Üres lap" else "+ New blank sheet", color = p.ink) },
-                        onClick = {
-                            showSheetMenu = false
-                            vm.createNewSheet(SheetTemplate.BLANK)
-                        }
+                        onClick = { showSheetMenu = false; vm.createNewSheet(SheetTemplate.BLANK) }
                     )
                     DropdownMenuItem(
                         text = { Text(if (hu) "Átnevezés…" else "Rename…", color = p.ink) },
@@ -149,17 +153,11 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                 color = p.ink
                             )
                         },
-                        onClick = {
-                            showSheetMenu = false
-                            vm.togglePinSheet(sheet.id)
-                        }
+                        onClick = { showSheetMenu = false; vm.togglePinSheet(sheet.id) }
                     )
                     DropdownMenuItem(
                         text = { Text(if (hu) "Összes lap…" else "All sheets…", color = p.ink) },
-                        onClick = {
-                            showSheetMenu = false
-                            vm.mode = AppMode.SHEETS
-                        }
+                        onClick = { showSheetMenu = false; vm.mode = AppMode.SHEETS }
                     )
                     HorizontalDivider(color = p.border)
                     if (vm.canUndo) {
@@ -183,17 +181,11 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                     )
                     DropdownMenuItem(
                         text = { Text(if (hu) "Megosztás szövegként…" else "Share text…", color = p.ink) },
-                        onClick = {
-                            showSheetMenu = false
-                            vm.shareSheetText(context, sheet)
-                        }
+                        onClick = { showSheetMenu = false; vm.shareSheetText(context, sheet) }
                     )
                     DropdownMenuItem(
                         text = { Text(if (hu) "CSV exportálás (Excel)…" else "Export CSV…", color = p.accent, fontWeight = FontWeight.SemiBold) },
-                        onClick = {
-                            showSheetMenu = false
-                            vm.shareSheetCSV(context, sheet)
-                        }
+                        onClick = { showSheetMenu = false; vm.shareSheetCSV(context, sheet) }
                     )
                 }
             }
@@ -207,18 +199,15 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(p.accentSoft)
-                        .border(1.dp, p.accent.copy(alpha = 0.35f), CircleShape)
-                        .clickable { showVATMenu = true }
+                        .border(1.dp, p.accent.copy(alpha = 0.4f), CircleShape)
+                        .kalkKeyClickable(0.95f) { showVATMenu = true }
                         .padding(horizontal = 11.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = "${if (hu) "ÁFA" else "VAT"} $vatStr%",
-                        color = p.accent,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold
+                        style = tabularStyle(12.sp, FontWeight.Bold, p.accent, mono = true)
                     )
                     KalkVectorIcon(KalkGlyph.CHEVRON_DOWN, p.accent, 11.dp)
                 }
@@ -242,19 +231,13 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                         fontSize = 13.sp
                                     )
                                 },
-                                onClick = {
-                                    showVATMenu = false
-                                    vm.updateActiveSheetVAT(r)
-                                }
+                                onClick = { showVATMenu = false; vm.updateActiveSheetVAT(r) }
                             )
                         }
                     }
                     DropdownMenuItem(
                         text = { Text("0% (ÁFA-mentes)", color = p.ink, fontSize = 13.sp) },
-                        onClick = {
-                            showVATMenu = false
-                            vm.updateActiveSheetVAT(BigDecimal.ZERO)
-                        }
+                        onClick = { showVATMenu = false; vm.updateActiveSheetVAT(BigDecimal.ZERO) }
                     )
                     DropdownMenuItem(
                         text = { Text(if (hu) "Egyedi ÁFA %…" else "Custom VAT %…", color = p.accent, fontWeight = FontWeight.Bold) },
@@ -268,14 +251,14 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
             }
         }
 
-        // Scrollable Live Tape
+        // Scrollable Live Tape with Spring Row Placement & Animated Edit-Focus Dimming
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(p.surface)
-                .border(1.dp, p.border, RoundedCornerShape(18.dp))
+                .border(1.dp, p.border, RoundedCornerShape(20.dp))
         ) {
             if (evaluated.isEmpty()) {
                 Column(
@@ -285,7 +268,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    KalkMark(top = p.inkMuted, bottom = p.accent, size = 44.dp, animated = true)
+                    KalkMark(top = p.inkMuted, bottom = p.accent, size = 48.dp, animated = true)
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = if (hu) "Üres szalag" else "Empty tape",
@@ -311,7 +294,11 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                         val isEditingThis = vm.editingLineId == ev.line.id
                         val anyEditing = vm.editingLineId != null
                         val dimmed = anyEditing && !isEditingThis && !ev.line.isHighlightedResult
-                        val rowAlpha = if (dimmed) 0.42f else 1f
+                        val rowAlpha by animateFloatAsState(
+                            targetValue = if (dimmed) 0.40f else 1f,
+                            animationSpec = tween(220),
+                            label = "rowDim"
+                        )
                         val rowBg by animateColorAsState(
                             targetValue = when {
                                 isEditingThis -> p.accentSoft
@@ -321,17 +308,23 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                             label = "rowBg"
                         )
 
-                        Box {
+                        Box(
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(220),
+                                fadeOutSpec = tween(180),
+                                placementSpec = spring(dampingRatio = 0.78f, stiffness = 460f)
+                            )
+                        ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .alpha(rowAlpha)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(13.dp))
                                     .background(rowBg)
                                     .border(
                                         width = if (isEditingThis || ev.line.isHighlightedResult) 1.dp else 0.dp,
                                         color = if (isEditingThis) p.accent else if (ev.line.isHighlightedResult) p.borderStrong else p.border,
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(13.dp)
                                     )
                                     .combinedClickable(
                                         onClick = {
@@ -339,7 +332,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                         },
                                         onLongClick = { contextMenuLineId = ev.line.id }
                                     )
-                                    .padding(horizontal = 11.dp, vertical = 8.dp)
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -379,9 +372,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                         val prettyFormula = DecimalEngine.displayFormula(ev.line.formula, sheet.lines)
                                         Text(
                                             text = prettyFormula,
-                                            color = p.inkMuted,
-                                            fontSize = 11.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            style = tabularStyle(11.sp, FontWeight.Normal, p.inkMuted, mono = true),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -395,10 +386,12 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                     ) {
                                         Text(
                                             text = Formatting.formatLineValue(ev, vm.language),
-                                            color = if (ev.line.isHighlightedResult) p.accent else p.ink,
-                                            fontSize = if (ev.line.isHighlightedResult) 16.sp else 15.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold
+                                            style = tabularStyle(
+                                                fontSize = if (ev.line.isHighlightedResult) 16.5.sp else 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (ev.line.isHighlightedResult) p.accent else p.ink,
+                                                mono = true
+                                            )
                                         )
                                         if (isEditingThis) {
                                             Box(
@@ -416,7 +409,6 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                 }
                             }
 
-                            // Long-press row context menu
                             DropdownMenu(
                                 expanded = contextMenuLineId == ev.line.id,
                                 onDismissRequest = { contextMenuLineId = null },
@@ -434,38 +426,23 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     },
-                                    onClick = {
-                                        contextMenuLineId = null
-                                        vm.toggleHighlightLine(ev.line.id)
-                                    }
+                                    onClick = { contextMenuLineId = null; vm.toggleHighlightLine(ev.line.id) }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(if (hu) "Formátum: ${sheet.baseCurrency.name}" else "Format: ${sheet.baseCurrency.name}", color = p.ink) },
-                                    onClick = {
-                                        contextMenuLineId = null
-                                        vm.changeLineFormat(ev.line.id, LineFormat.Currency(sheet.baseCurrency))
-                                    }
+                                    onClick = { contextMenuLineId = null; vm.changeLineFormat(ev.line.id, LineFormat.Currency(sheet.baseCurrency)) }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(if (hu) "Formátum: Százalék (%)" else "Format: Percent (%)", color = p.ink) },
-                                    onClick = {
-                                        contextMenuLineId = null
-                                        vm.changeLineFormat(ev.line.id, LineFormat.Percent)
-                                    }
+                                    onClick = { contextMenuLineId = null; vm.changeLineFormat(ev.line.id, LineFormat.Percent) }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(if (hu) "Formátum: Darabszám" else "Format: Number", color = p.ink) },
-                                    onClick = {
-                                        contextMenuLineId = null
-                                        vm.changeLineFormat(ev.line.id, LineFormat.Number)
-                                    }
+                                    onClick = { contextMenuLineId = null; vm.changeLineFormat(ev.line.id, LineFormat.Number) }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(if (hu) "Sor törlése" else "Delete row", color = p.danger) },
-                                    onClick = {
-                                        contextMenuLineId = null
-                                        vm.deleteLine(ev.line.id)
-                                    }
+                                    onClick = { contextMenuLineId = null; vm.deleteLine(ev.line.id) }
                                 )
                             }
                         }
@@ -476,7 +453,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
 
         Spacer(Modifier.height(6.dp))
 
-        // Active Stage Card (Label + Lista/Számok toggle + Hero value)
+        // Active Stage Card
         val heroText = vm.draftPreviewFormatted
             ?: vm.heroEvaluatedLine?.let { Formatting.formatLineValue(it, vm.language) }
             ?: Formatting.formatCurrency(BigDecimal.ZERO, sheet.baseCurrency, vm.language)
@@ -484,12 +461,12 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(17.dp))
                 .background(p.surface)
                 .border(
                     1.dp,
-                    if (vm.editingLineId != null) p.accent else p.border,
-                    RoundedCornerShape(16.dp)
+                    if (vm.editingLineId != null) p.accent else p.borderStrong,
+                    RoundedCornerShape(17.dp)
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
@@ -541,12 +518,11 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                     )
                 }
 
-                // Lista / Számok toggle right next to input!
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(if (vm.quickListMode) p.accent else p.surfaceElevated)
-                        .clickable { vm.quickListMode = !vm.quickListMode }
+                        .kalkKeyClickable(0.94f) { vm.quickListMode = !vm.quickListMode }
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
@@ -566,7 +542,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                         .size(28.dp)
                         .clip(CircleShape)
                         .background(p.surfaceElevated)
-                        .clickable { vm.copyToClipboard(heroText) },
+                        .kalkKeyClickable(0.92f) { vm.copyToClipboard(heroText) },
                     contentAlignment = Alignment.Center
                 ) {
                     KalkVectorIcon(KalkGlyph.COPY, p.inkSecondary, 13.dp)
@@ -576,7 +552,6 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
             Spacer(Modifier.height(4.dp))
 
             if (vm.quickListMode) {
-                // Fast text list input: "liszt 12x450"
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -590,9 +565,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                         cursorBrush = SolidColor(p.accent),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = {
-                            if (vm.quickAddFromText(quickListText)) {
-                                quickListText = ""
-                            }
+                            if (vm.quickAddFromText(quickListText)) quickListText = ""
                         }),
                         modifier = Modifier
                             .weight(1f)
@@ -602,23 +575,18 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                             .padding(horizontal = 10.dp, vertical = 9.dp),
                         decorationBox = { inner ->
                             if (quickListText.isEmpty()) {
-                                Text(
-                                    text = if (hu) "pl. liszt 12x450" else "e.g. flour 12x4.50",
-                                    color = p.inkMuted,
-                                    fontSize = 14.sp
-                                )
+                                Text(if (hu) "pl. liszt 12x450" else "e.g. flour 12x4.50", color = p.inkMuted, fontSize = 14.sp)
                             }
                             inner()
                         }
                     )
 
-                    // ✨ AI import trigger
                     Box(
                         modifier = Modifier
                             .height(38.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(p.accentSoft)
-                            .clickable {
+                            .kalkKeyClickable(0.92f) {
                                 vm.aiPrefillInstruction = quickListText
                                 vm.showAIImport = true
                             }
@@ -633,10 +601,8 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                             .height(38.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(p.accent)
-                            .clickable {
-                                if (vm.quickAddFromText(quickListText)) {
-                                    quickListText = ""
-                                }
+                            .kalkKeyClickable(0.92f) {
+                                if (vm.quickAddFromText(quickListText)) quickListText = ""
                             }
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center
@@ -657,22 +623,23 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                             vm.heroEvaluatedLine?.line?.label?.takeIf { it.isNotBlank() }
                                 ?: (if (hu) "Fő eredmény" else "Key result")
                         },
-                        color = p.inkMuted,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
+                        style = tabularStyle(12.sp, FontWeight.Normal, p.inkMuted, mono = true),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = heroText,
-                        color = p.accent,
-                        fontSize = 24.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
+                    AnimatedContent(
+                        targetState = heroText,
+                        transitionSpec = { fadeIn(tween(110)) togetherWith fadeOut(tween(90)) },
+                        label = "tapeHero"
+                    ) { target ->
+                        Text(
+                            text = target,
+                            style = tabularStyle(24.sp, FontWeight.Bold, p.accent, mono = true),
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -680,7 +647,6 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
         if (!vm.quickListMode) {
             Spacer(Modifier.height(6.dp))
 
-            // Horizontal Quick Bar (+ÁFA, Nettósítás, ÁFA összege, Összesen, ÷2, plus row reference chips!)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -699,46 +665,38 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                 quickChips.forEach { (id, label) ->
                     Box(
                         modifier = Modifier
-                            .height(30.dp)
+                            .height(31.dp)
                             .clip(CircleShape)
                             .background(p.surface)
                             .border(1.dp, p.border, CircleShape)
-                            .kalkKeyClickable(0.95f) { vm.tapeQuickAction(id) }
-                            .padding(horizontal = 10.dp),
+                            .kalkKeyClickable(0.94f) { vm.tapeQuickAction(id) }
+                            .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(label, color = p.inkSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
-                // Labeled row reference chips
                 val editIdx = sheet.lines.indexOfFirst { it.id == vm.editingLineId }
                 val refCandidates = if (editIdx >= 0) sheet.lines.subList(0, editIdx) else sheet.lines
                 refCandidates.filter { it.label.isNotBlank() }.forEach { refLine ->
                     Box(
                         modifier = Modifier
-                            .height(30.dp)
+                            .height(31.dp)
                             .clip(CircleShape)
                             .background(p.accentSoft)
                             .border(1.dp, p.accent.copy(alpha = 0.35f), CircleShape)
-                            .kalkKeyClickable(0.95f) { vm.tapeInsertRowRef(refLine.id) }
-                            .padding(horizontal = 10.dp),
+                            .kalkKeyClickable(0.94f) { vm.tapeInsertRowRef(refLine.id) }
+                            .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "@ ${refLine.label}",
-                            color = p.accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
+                        Text("@ ${refLine.label}", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }
 
             Spacer(Modifier.height(6.dp))
 
-            // Compact 5x4 Tape Keypad
             val decSep = if (hu) "," else "."
             val rows = listOf(
                 listOf("C", "⌫", "%", "÷"),
@@ -772,15 +730,17 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                                 isFn -> p.inkSecondary
                                 else -> p.ink
                             }
+                            val shape = RoundedCornerShape(15.dp)
 
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .then(if (isCommit) Modifier.shadow(6.dp, shape, spotColor = p.accent) else Modifier)
+                                    .clip(shape)
                                     .background(bg)
-                                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
-                                    .kalkKeyClickable {
+                                    .border(1.dp, if (isCommit) p.accent else p.border, shape)
+                                    .kalkKeyClickable(0.91f) {
                                         when (key) {
                                             "C" -> vm.tapeClear()
                                             "⌫" -> vm.tapeBackspace()
@@ -799,9 +759,11 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                             ) {
                                 Text(
                                     text = if (isCommit && vm.editingLineId != null) "✓" else key,
-                                    color = fg,
-                                    fontSize = if (isOp || isCommit) 21.sp else 19.sp,
-                                    fontWeight = if (isOp || isCommit) FontWeight.Bold else FontWeight.SemiBold
+                                    style = tabularStyle(
+                                        fontSize = if (isOp || isCommit) 21.sp else 19.sp,
+                                        fontWeight = if (isOp || isCommit) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = fg
+                                    )
                                 )
                             }
                         }
@@ -811,7 +773,6 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
         }
     }
 
-    // Rename Sheet Dialog
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
@@ -831,10 +792,7 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.renameSheet(sheet.id, renameText)
-                    showRenameDialog = false
-                }) {
+                TextButton(onClick = { vm.renameSheet(sheet.id, renameText); showRenameDialog = false }) {
                     Text(if (hu) "Mentés" else "Save", color = p.accent, fontWeight = FontWeight.Bold)
                 }
             },
@@ -846,7 +804,6 @@ fun TapeCalculatorScreen(vm: KalkViewModel) {
         )
     }
 
-    // Custom VAT Dialog
     if (showCustomVATDialog) {
         AlertDialog(
             onDismissRequest = { showCustomVATDialog = false },

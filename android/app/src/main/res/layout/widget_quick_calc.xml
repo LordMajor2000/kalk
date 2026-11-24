@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_dark"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Header + Giant Readout (tapping opens full KALK app synced) -->
+    <LinearLayout
+        android:id="@+id/wcalc_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:text="KALK"
+            android:textColor="#FF5A1F"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wcalc_display"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="#F5F1EA"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Row 1: AC | ⌫ | +ÁFA | −ÁFA -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/wkey_ac"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_key_fn"
+            android:gravity="center"
+            android:text="AC"
+            android:textColor="#FF5A5A"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wkey_bs"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_key_fn"
+            android:gravity="center"
+            android:text="⌫"
+            android:textColor="#A8A29A"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wkey_add_vat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1.15"
+            android:background="@drawable/widget_key_fn"
+            android:gravity="center"
+            android:text="+27%"
+            android:textColor="#FF5A1F"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wkey_sub_vat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.15"
+            android:background="@drawable/widget_key_fn"
+            android:gravity="center"
+            android:text="−27%"
+            android:textColor="#F5F1EA"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Row 2: 7 8 9 ÷ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingBottom="4dp">
+
+        <TextView android:id="@+id/wkey_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="7" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="8" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="9" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_key_fn" android:gravity="center" android:text="÷" android:textColor="#FF5A1F" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Row 3: 4 5 6 × -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingBottom="4dp">
+
+        <TextView android:id="@+id/wkey_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="4" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="5" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="6" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_mul" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_key_fn" android:gravity="center" android:text="×" android:textColor="#FF5A1F" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Row 4: 1 2 3 − -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingBottom="4dp">
+
+        <TextView android:id="@+id/wkey_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="1" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="2" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="3" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_sub" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_key_fn" android:gravity="center" android:text="−" android:textColor="#FF5A1F" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Row 5: 0 , + = -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <TextView android:id="@+id/wkey_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="0" android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_dot" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_num" android:gravity="center" android:text="," android:textColor="#F5F1EA" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_add" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/widget_key_fn" android:gravity="center" android:text="+" android:textColor="#FF5A1F" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wkey_eq" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_key_accent" android:gravity="center" android:text="=" android:textColor="#140A05" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

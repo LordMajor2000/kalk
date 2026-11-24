@@ -1,6 +1,9 @@
 package eu.kalkapp.kalk.ui
 
 import android.text.format.DateUtils
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import eu.kalkapp.kalk.engine.*
 import eu.kalkapp.kalk.viewmodel.KalkViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SheetsScreen(vm: KalkViewModel) {
     val p = vm.theme.palette
@@ -71,15 +74,14 @@ fun SheetsScreen(vm: KalkViewModel) {
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Search Bar
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(p.surface)
-                    .border(1.dp, p.border, RoundedCornerShape(13.dp))
+                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -94,11 +96,7 @@ fun SheetsScreen(vm: KalkViewModel) {
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
                         if (vm.sheetSearchQuery.isEmpty()) {
-                            Text(
-                                text = if (hu) "Keresés lapok és sorok között…" else "Search sheets and rows…",
-                                color = p.inkMuted,
-                                fontSize = 14.sp
-                            )
+                            Text(if (hu) "Keresés lapok és sorok között…" else "Search sheets and rows…", color = p.inkMuted, fontSize = 14.sp)
                         }
                         inner()
                     }
@@ -106,7 +104,7 @@ fun SheetsScreen(vm: KalkViewModel) {
                 if (vm.sheetSearchQuery.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(22.dp)
                             .clip(CircleShape)
                             .background(p.surfaceElevated)
                             .clickable { vm.sheetSearchQuery = "" },
@@ -118,7 +116,6 @@ fun SheetsScreen(vm: KalkViewModel) {
             }
         }
 
-        // Horizontal "Új lap" starter strip
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -148,7 +145,6 @@ fun SheetsScreen(vm: KalkViewModel) {
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Blank sheet
                     StarterTile(
                         badge = "+",
                         title = if (hu) "Üres lap" else "Blank sheet",
@@ -157,7 +153,6 @@ fun SheetsScreen(vm: KalkViewModel) {
                         palette = p,
                         onClick = { vm.createNewSheet(SheetTemplate.BLANK) }
                     )
-                    // Photo / AI
                     StarterTile(
                         badge = "AI",
                         title = if (hu) "Fotóból / AI" else "Photo / AI",
@@ -166,7 +161,6 @@ fun SheetsScreen(vm: KalkViewModel) {
                         palette = p,
                         onClick = { vm.showAIImport = true }
                     )
-                    // Featured templates
                     listOf(
                         SheetTemplate.MENU_PRICING,
                         SheetTemplate.DAILY_CLOSE,
@@ -186,9 +180,8 @@ fun SheetsScreen(vm: KalkViewModel) {
             }
         }
 
-        // Grouped Sheets: Kitűzve · Ma · Ezen a héten · Korábban
         groups.forEach { (groupName, groupSheets) ->
-            item {
+            item(key = "hdr_$groupName") {
                 Text(
                     text = groupName,
                     color = p.inkMuted,
@@ -215,26 +208,30 @@ fun SheetsScreen(vm: KalkViewModel) {
 
                 Row(
                     modifier = Modifier
+                        .animateItem(
+                            fadeInSpec = tween(220),
+                            fadeOutSpec = tween(180),
+                            placementSpec = spring(dampingRatio = 0.78f, stiffness = 460f)
+                        )
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(if (isActive) p.surfaceElevated else p.surface)
                         .border(
                             1.dp,
                             if (isActive) p.accent.copy(alpha = 0.65f) else p.border,
-                            RoundedCornerShape(16.dp)
+                            RoundedCornerShape(18.dp)
                         )
-                        .clickable { vm.selectSheet(sheet.id) }
-                        .padding(12.dp),
+                        .kalkKeyClickable(0.97f) { vm.selectSheet(sheet.id) }
+                        .padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Initial monogram tile
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(13.dp))
                             .background(if (isActive) p.accentSoft else p.background)
-                            .border(1.dp, p.border, RoundedCornerShape(12.dp)),
+                            .border(1.dp, p.border, RoundedCornerShape(13.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -276,10 +273,7 @@ fun SheetsScreen(vm: KalkViewModel) {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = keyValStr,
-                            color = p.accent,
-                            fontSize = 15.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold
+                            style = tabularStyle(15.sp, FontWeight.Bold, p.accent, mono = true)
                         )
                         keyEv?.line?.label?.takeIf { it.isNotBlank() }?.let { lbl ->
                             Text(
@@ -354,7 +348,6 @@ fun SheetsScreen(vm: KalkViewModel) {
         }
     }
 
-    // All 13 Templates Gallery Modal
     if (showTemplateGallery) {
         ModalBottomSheet(
             onDismissRequest = { showTemplateGallery = false },
@@ -392,10 +385,10 @@ fun SheetsScreen(vm: KalkViewModel) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .background(p.surface)
-                                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
-                                    .clickable {
+                                    .border(1.dp, p.border, RoundedCornerShape(15.dp))
+                                    .kalkKeyClickable(0.97f) {
                                         showTemplateGallery = false
                                         vm.createNewSheet(tpl)
                                     }
@@ -410,13 +403,7 @@ fun SheetsScreen(vm: KalkViewModel) {
                                         .background(p.accentSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = tpl.badgeGlyph,
-                                        color = p.accent,
-                                        fontSize = 13.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Text(tpl.badgeGlyph, color = p.accent, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(tpl.title(vm.language), color = p.ink, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
@@ -430,7 +417,6 @@ fun SheetsScreen(vm: KalkViewModel) {
         }
     }
 
-    // Duplicate Dialog
     duplicateTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { duplicateTarget = null },
@@ -450,10 +436,7 @@ fun SheetsScreen(vm: KalkViewModel) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.duplicateSheet(target.id, duplicateTitle)
-                    duplicateTarget = null
-                }) {
+                TextButton(onClick = { vm.duplicateSheet(target.id, duplicateTitle); duplicateTarget = null }) {
                     Text(if (hu) "Létrehozás" else "Create", color = p.accent, fontWeight = FontWeight.Bold)
                 }
             },
@@ -465,23 +448,14 @@ fun SheetsScreen(vm: KalkViewModel) {
         )
     }
 
-    // Delete Confirmation Dialog
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
             containerColor = p.surfaceElevated,
             title = { Text(if (hu) "Lap törlése" else "Delete sheet", color = p.ink, fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    text = if (hu) "Biztosan törlöd a(z) „${target.title}” lapot?" else "Delete '${target.title}'?",
-                    color = p.inkSecondary
-                )
-            },
+            text = { Text(if (hu) "Biztosan törlöd a(z) „${target.title}” lapot?" else "Delete '${target.title}'?", color = p.inkSecondary) },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.deleteSheet(target.id)
-                    deleteTarget = null
-                }) {
+                TextButton(onClick = { vm.deleteSheet(target.id); deleteTarget = null }) {
                     Text(if (hu) "Törlés" else "Delete", color = p.danger, fontWeight = FontWeight.Bold)
                 }
             },
@@ -509,7 +483,7 @@ private fun StarterTile(
             .clip(RoundedCornerShape(16.dp))
             .background(if (accented) palette.accentSoft else palette.surface)
             .border(1.dp, if (accented) palette.accent.copy(alpha = 0.45f) else palette.border, RoundedCornerShape(16.dp))
-            .kalkKeyClickable(0.96f, onClick)
+            .kalkKeyClickable(0.95f, onClick = onClick)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -520,13 +494,7 @@ private fun StarterTile(
                 .background(if (accented) palette.accent else palette.surfaceElevated),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = badge,
-                color = if (accented) palette.accentInk else palette.accent,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold
-            )
+            Text(badge, color = if (accented) palette.accentInk else palette.accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
         }
         Text(title, color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(subtitle, color = palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
