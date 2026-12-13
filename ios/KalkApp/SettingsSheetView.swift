@@ -114,6 +114,25 @@ struct SettingsSheetView: View {
                     .buttonStyle(PressStyle())
                 }
 
+                section(vm.language == .hu ? "Revolut élő árfolyam" : "Revolut live rate") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle(isOn: $vm.revolutLiveEnabled) {
+                            Text(vm.language == .hu ? "Élő árfolyam lekérése a revolut.com-ról" : "Fetch live rate from revolut.com")
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(p.ink)
+                        }
+                        .tint(p.accent)
+                        Text(vm.language == .hu
+                             ? "Nem hivatalos végpont: bármikor megszűnhet vagy változhat. Kikapcsolva az EKB-árfolyammal és a Revolut nyilvános díjtáblázatával számol."
+                             : "Unofficial endpoint: it may change or stop working at any time. When off, KALK uses the ECB rate and Revolut's published fee table.")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(p.inkMuted)
+                    }
+                    .padding(12)
+                    .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.border, lineWidth: 1))
+                }
+
                 section(vm.language == .hu ? "AI (saját Anthropic-kulcs)" : "AI (your Anthropic key)") {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {

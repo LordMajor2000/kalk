@@ -764,6 +764,32 @@ fun SettingsModal(vm: KalkViewModel, onDismiss: () -> Unit) {
                 }
             }
 
+            // 5b. Revolut élő árfolyam (opt-in)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(p.surface)
+                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(if (hu) "Revolut élő árfolyam" else "Revolut live rate", color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (hu) "Nem hivatalos végpont, bármikor megszűnhet. Kikapcsolva EKB-árfolyam + Revolut díjtáblázat."
+                        else "Unofficial endpoint, may stop working anytime. When off: ECB rate + Revolut fee table.",
+                        color = p.inkMuted, fontSize = 11.5.sp
+                    )
+                }
+                Switch(
+                    checked = vm.revolutLiveEnabled,
+                    onCheckedChange = { vm.setRevolutLive(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.accentInk)
+                )
+            }
+
             // 6. Claude AI Key & Model
             Column(
                 modifier = Modifier

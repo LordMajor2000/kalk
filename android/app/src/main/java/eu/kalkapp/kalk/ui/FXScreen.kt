@@ -343,6 +343,7 @@ fun FXScreen(vm: KalkViewModel) {
 
                     val live = vm.revolutLiveForPair
                     val statusText = when {
+                        !vm.revolutLiveEnabled -> if (hu) "EKB-árfolyam + Revolut díjtáblázat" else "ECB rate + Revolut fee table"
                         live != null -> {
                             val t = SimpleDateFormat("HH:mm", Locale.US).format(Date(live.fetchedAtMillis))
                             if (hu) "Revolut élő árfolyam · $t" else "Revolut live rate · $t"

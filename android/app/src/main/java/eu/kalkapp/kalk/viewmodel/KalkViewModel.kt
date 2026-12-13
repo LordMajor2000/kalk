@@ -99,6 +99,15 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
     var isLoadingFXChart by mutableStateOf(false)
     var revolutLiveQuote by mutableStateOf<RevolutLiveQuote?>(null)
     var revolutLiveFailed by mutableStateOf(false)
+    /** Nem hivatalos végpont → csak kérésre (alapból ki). */
+    var revolutLiveEnabled by mutableStateOf(prefs.getBoolean("revolutLiveEnabled", false))
+        private set
+
+    fun setRevolutLive(enabled: Boolean) {
+        revolutLiveEnabled = enabled
+        prefs.edit().putBoolean("revolutLiveEnabled", enabled).apply()
+        if (enabled) refreshRevolutLive() else { revolutLiveQuote = null; revolutLiveFailed = false }
+    }
 
     // AI State
     var aiKey by mutableStateOf(securePrefs.getString("anthropic_api_key", "") ?: "")
@@ -894,7 +903,7 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
         }
 
     val revolutLiveForPair: RevolutLiveQuote?
-        get() = revolutLiveQuote?.takeIf { it.from == fxFrom && it.to == fxTo }
+        get() = revolutLiveQuote?.takeIf { revolutLiveEnabled && it.from == fxFrom && it.to == fxTo }
 
     val currentFXQuote: FXQuote
         get() {
@@ -1028,7 +1037,7 @@ class KalkViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshRevolutLive() {
-        if (fxProvider != FXProvider.REVOLUT) return
+        if (!revolutLiveEnabled || fxProvider != FXProvider.REVOLUT) return
         val f = fxFrom
         val t = fxTo
         val amt = fxAmount

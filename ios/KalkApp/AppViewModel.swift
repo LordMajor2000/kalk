@@ -378,6 +378,13 @@ final class AppViewModel {
         }
     }
     var lastSyncedAt: Date?
+    /// A Revolut élő árfolyama nem hivatalos végpontról jön → csak kérésre (alapból ki).
+    var revolutLiveEnabled: Bool = false {
+        didSet {
+            UserDefaults.standard.set(revolutLiveEnabled, forKey: "kalk.revolutLiveEnabled")
+            if !revolutLiveEnabled { revolutLive = nil; revolutLiveFailed = false }
+        }
+    }
 
     var l10n: L10n { L10n(lang: language) }
     var palette: ThemePalette { theme.palette }
@@ -391,6 +398,7 @@ final class AppViewModel {
         if UserDefaults.standard.object(forKey: "kalk.iCloudEnabled") != nil {
             self.iCloudEnabled = UserDefaults.standard.bool(forKey: "kalk.iCloudEnabled")
         }
+        self.revolutLiveEnabled = UserDefaults.standard.bool(forKey: "kalk.revolutLiveEnabled")
         if UserDefaults.standard.object(forKey: "kalk.showFloatingAI") != nil {
             self.showFloatingAI = UserDefaults.standard.bool(forKey: "kalk.showFloatingAI")
         }
@@ -952,14 +960,14 @@ final class AppViewModel {
     }
 
     var revolutLiveForPair: RevolutLiveQuote? {
-        guard let live = revolutLive, live.from == fxFrom, live.to == fxTo,
+        guard revolutLiveEnabled, let live = revolutLive, live.from == fxFrom, live.to == fxTo,
               Date().timeIntervalSince(live.fetchedAt) < 15 * 60 else { return nil }
         return live
     }
 
     /// Lekéri a Revolut élő árfolyamát; hiba esetén csendben az EKB-becslés marad.
     func refreshRevolutLive() async {
-        guard fxProvider == .revolut, fxFrom != fxTo else { return }
+        guard revolutLiveEnabled, fxProvider == .revolut, fxFrom != fxTo else { return }
         let (from, to) = (fxFrom, fxTo)
         do {
             let q = try await RevolutLiveClient.fetch(from: from, to: to, amount: fxAmount, language: language)

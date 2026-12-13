@@ -277,6 +277,7 @@ struct FXView: View {
         let tf = DateFormatter()
         tf.dateFormat = "HH:mm"
         let text: String = {
+            if !vm.revolutLiveEnabled { return hu ? "EKB-árfolyam + Revolut díjtáblázat" : "ECB rate + Revolut fee table" }
             if let live { return hu ? "Revolut élő árfolyam · \(tf.string(from: live.fetchedAt))" : "Revolut live rate · \(tf.string(from: live.fetchedAt))" }
             if vm.revolutLiveFailed { return hu ? "Revolut most nem elérhető – EKB-becslés" : "Revolut unavailable – ECB estimate" }
             return hu ? "Revolut árfolyam lekérése…" : "Fetching Revolut rate…"
@@ -285,7 +286,7 @@ struct FXView: View {
         return HStack(spacing: 7) {
             Circle().fill(color).frame(width: 7, height: 7)
                 .shadow(color: color.opacity(0.7), radius: live != nil ? 4 : 0)
-                .phaseAnimator([1.0, 0.45]) { v, phase in v.opacity(live == nil && !vm.revolutLiveFailed ? phase : 1) }
+                .phaseAnimator([1.0, 0.45]) { v, phase in v.opacity(live == nil && !vm.revolutLiveFailed && vm.revolutLiveEnabled ? phase : 1) }
             Text(text)
                 .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
